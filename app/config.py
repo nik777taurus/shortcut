@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_PUBLIC_KEY: str
 
     ALLOWED_HOSTS: str = "http://127.0.0.1 http://10.0.0.21"
-    VERSION: str = "0.1.1"
+    VERSION: str = "0.1.0"
     model_config = SettingsConfigDict(env_file=".env")
 
 

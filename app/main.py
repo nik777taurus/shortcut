@@ -13,7 +13,7 @@ from app.libs.session_context import SessionContextMiddleware
 from app.libs.nestorlog import init_logger
 
 from app.routers.info import router as info_router
-from app.routers.service_methods import router as service_router
+from app.routers.shortcut_methods import router as shortcut_router
 
 from app.schemas.base.response_schemas import ResponseDetail, ExceptionDetail
 
@@ -47,7 +47,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Типовой сервис",
+    title="Короткие ссылки",
     lifespan=lifespan,
     version=settings.VERSION
 )
@@ -55,7 +55,7 @@ app = FastAPI(
 app.add_middleware(SessionContextMiddleware)
 
 app.include_router(info_router)
-app.include_router(service_router)
+app.include_router(shortcut_router)
 
 origins = settings.ALLOWED_HOSTS.split()
 
