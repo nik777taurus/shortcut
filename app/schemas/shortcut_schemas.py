@@ -10,6 +10,13 @@ class RegistryShortcut(StrEnum):
     SHORTCUT = "shortcut"
     SHORTCUTS = "shortcuts"
 
+
+#   Методы компрессии
+class ShortcutCompression(StrEnum):
+    FULL = "full"
+    PLAIN = "plain"
+
+
 class ShortcutItem(BaseModel):
     id: str
     text: str | None = None
@@ -18,10 +25,18 @@ class ShortcutItem(BaseModel):
 
 #   Тело короткой ссылки
 class ShortcutBody(BaseModel):
-    shortcut_id: UUID | None = None             #   ID короткой ссылки
-    title: str                                  #   Заголовок короткой ссылки
-    description: str | None = None              #   Короткое описание
-    target: str                                 #   Адрес для перенаправления
+    shortcut_id: UUID | None = None                               #   ID короткой ссылки
+    title: str | None = None                                      #   Заголовок короткой ссылки
+    description: str | None = None                                #   Короткое описание
+    target: str  | None = None                                    #   Адрес для перенаправления
+    compression: ShortcutCompression = ShortcutCompression.FULL   #   Метод компрессии
+    shortcut: str | None = None
+
+
+#   Тело короткой ссылки при вставке данных
+class ShortcutCreateBody(ShortcutBody):
+    title: str
+    target: str
 
 
 class ShortcutFullBody(ShortcutBody):
