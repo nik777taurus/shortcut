@@ -32,6 +32,13 @@ class Settings(BaseSettings):
 
     ALLOWED_HOSTS: str = "http://127.0.0.1 http://10.0.0.21"
     VERSION: str = "0.1.0"
+
+    # Публичные короткие ссылки (для фронтенда без авторизации)
+    # SHORTCUT_BASE_HOST - хост без схемы, как ожидает фронт при копировании https://${shortUrl}
+    SHORTCUT_BASE_HOST: str = "localhost:8000"
+    SHORTCUT_REDIRECT_PREFIX: str = "r"
+    PUBLIC_PROJECT_ID: str = "00000000-0000-0000-0000-000000000000"
+
     model_config = SettingsConfigDict(env_file=".env")
 
 

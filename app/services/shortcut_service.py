@@ -1,14 +1,23 @@
 from uuid import UUID, uuid4
-from datetime import datetime
+from datetime import datetime, timezone
+from urllib.parse import quote, urlparse
 
 from fastapi import Request
 
 from app.config import settings
 from app.libs.base62 import hex_to_base62
-from app.schemas.shortcut_schemas import RegistryShortcut, ShortcutCompression, ShortcutFullBody
+from app.schemas.shortcut_schemas import (
+    RegistryShortcut,
+    ShortcutCompression,
+    ShortcutFullBody,
+    PublicLinkData,
+    QrCodeResult,
+)
 from app.services.base.registry.items import ItemsService
-from app.services.base.utils import get_account, generate_object_code
+from app.services.base.utils import get_account, get_project, generate_object_code
+from app.services.security_service import security_service
 from app.exceptions.main_exceptions import NotFoundException
+from app.exceptions.shortcut_exceptions import UrlBlockedException
 
 
 class ShortcutService:
@@ -279,6 +288,141 @@ class ShortcutService:
         )
 
         return result
+
+    def _public_project_id(self) -> UUID:
+        return get_project(settings.PUBLIC_PROJECT_ID)
+
+    def _build_short_url(self, shortcut_code: str) -> str:
+        """Формат без схемы: host/r/code — фронт копирует как https://${shortUrl}."""
+        host = settings.SHORTCUT_BASE_HOST.rstrip("/")
+        prefix = settings.SHORTCUT_REDIRECT_PREFIX.strip("/")
+        if prefix:
+            return f"{host}/{prefix}/{shortcut_code}"
+        return f"{host}/{shortcut_code}"
+
+    def _build_short_url_full(self, shortcut_code: str) -> str:
+        return f"https://{self._build_short_url(shortcut_code)}"
+
+    def _title_from_url(self, url: str) -> str:
+        hostname = urlparse(url).hostname or "link"
+        return f"Ссылка {hostname}"
+
+    def to_public_link_data(
+        self,
+        *,
+        shortcut_code: str,
+        original_url: str,
+        created_at: datetime | str | None,
+        is_secure: bool,
+        shortcut_id: UUID | None = None,
+        security_score: int | None = None,
+    ) -> PublicLinkData:
+        if isinstance(created_at, datetime):
+            created_iso = created_at.astimezone(timezone.utc).isoformat()
+        elif created_at:
+            created_iso = str(created_at)
+        else:
+            created_iso = datetime.now(timezone.utc).isoformat()
+
+        return PublicLinkData(
+            shortUrl=self._build_short_url(shortcut_code),
+            originalUrl=original_url,
+            createdAt=created_iso,
+            isSecure=is_secure,
+            shortcut_id=shortcut_id,
+            shortcut=shortcut_code,
+            securityScore=security_score,
+        )
+
+    # Создаёт публичную (гостевую) короткую ссылку для фронтенда
+    async def create_public_item(
+        self,
+        request: Request,
+        url: str,
+    ) -> PublicLinkData:
+        safety = security_service.check_url(url)
+        if safety.isBlocked:
+            raise UrlBlockedException(
+                safety.reasons[0] if safety.reasons else "Ссылка заблокирована из-за соображений безопасности."
+            )
+
+        project_id = self._public_project_id()
+        title = self._title_from_url(url)
+
+        created = await self.create_item(
+            request=request,
+            project_id=project_id,
+            title=title,
+            target=url,
+            description="Создано через публичный API",
+            compression=ShortcutCompression.FULL,
+            account_id=None,
+            user_id=None,
+        )
+
+        return self.to_public_link_data(
+            shortcut_code=created["shortcut"],
+            original_url=url,
+            created_at=datetime.now(timezone.utc),
+            is_secure=safety.isSafe,
+            shortcut_id=created["shortcut_id"],
+            security_score=safety.score,
+        )
+
+    # Ищет короткую ссылку по коду (data.shortcut) в публичном проекте
+    async def get_by_shortcut_code(
+        self,
+        request: Request,
+        shortcut_code: str,
+    ) -> ShortcutFullBody:
+        project_id = self._public_project_id()
+
+        result = await self.items_service.items(
+            request=request,
+            project_id=project_id,
+            account_id=None,
+            check_account=True,
+            check_user=False,
+            limit=1,
+            offset=0,
+            active_records=True,
+            object_type=RegistryShortcut.SHORTCUT,
+            data__shortcut=shortcut_code,
+        )
+
+        results = result.get("results") or []
+        if not results:
+            raise NotFoundException
+
+        item = results[0]
+        if item.get("object_type") and item.get("object_type") != RegistryShortcut.SHORTCUT:
+            raise NotFoundException
+
+        return self._serialize_shortlink(item)
+
+    async def resolve_target(
+        self,
+        request: Request,
+        shortcut_code: str,
+    ) -> str:
+        item = await self.get_by_shortcut_code(request, shortcut_code)
+        if not item.target:
+            raise NotFoundException
+        return item.target
+
+    def build_qr_result(self, shortcut_code: str) -> QrCodeResult:
+        short_url = self._build_short_url(shortcut_code)
+        full_url = self._build_short_url_full(shortcut_code)
+        qr_image_url = (
+            "https://api.qrserver.com/v1/create-qr-code/"
+            f"?size=240x240&data={quote(full_url, safe='')}"
+        )
+        return QrCodeResult(
+            shortUrl=short_url,
+            qrImageUrl=qr_image_url,
+            shortcut=shortcut_code,
+        )
+
 
 # Глобальный экземпляр сервиса
 shortcut_service = ShortcutService()

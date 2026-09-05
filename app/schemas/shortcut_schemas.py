@@ -1,8 +1,9 @@
 from uuid import UUID
 from datetime import datetime
-from enum import StrEnum, IntEnum
+from enum import StrEnum
+from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 
 #   Данные для сохранения в реестре
@@ -45,4 +46,66 @@ class ShortcutFullBody(ShortcutBody):
     shortcut: str                      #   Короткий адрес
     created_date: datetime
     modified_date: datetime
- 
+
+
+#   --- Публичный API для фронтенда ---
+
+class PublicShortcutCreateBody(BaseModel):
+    """Тело запроса гостевого сокращения (как на лендинге)."""
+    url: str = Field(..., description="Длинный URL для сокращения", examples=["https://example.com/path"])
+
+    @field_validator("url")
+    @classmethod
+    def validate_url(cls, value: str) -> str:
+        trimmed = (value or "").strip()
+        if not trimmed:
+            raise ValueError("Введите ссылку")
+        from urllib.parse import urlparse
+        parsed = urlparse(trimmed)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError("Некорректный URL. Проверьте формат URL.")
+        return trimmed
+
+
+class PublicLinkData(BaseModel):
+    """Ответ в формате, совместимом с фронтендом (LinkData)."""
+    shortUrl: str
+    originalUrl: str
+    createdAt: str
+    isSecure: bool
+    shortcut_id: UUID | None = None
+    shortcut: str | None = None
+    securityScore: int | None = None
+
+
+class UrlSafetyCheckBody(BaseModel):
+    url: str = Field(..., description="URL для проверки безопасности")
+
+    @field_validator("url")
+    @classmethod
+    def validate_url(cls, value: str) -> str:
+        trimmed = (value or "").strip()
+        if not trimmed:
+            raise ValueError("Введите ссылку")
+        return trimmed
+
+
+class UrlSafetyResult(BaseModel):
+    """Результат проверки безопасности (совместим с SafetyResult на фронте)."""
+    url: str
+    threatLevel: Literal["safe", "suspicious", "blocked"]
+    isSafe: bool
+    isSuspicious: bool
+    isBlocked: bool
+    reasons: list[str]
+    score: int
+    timestamp: str
+    checkedBy: str
+    recommendations: list[str]
+    error: str | None = None
+
+
+class QrCodeResult(BaseModel):
+    shortUrl: str
+    qrImageUrl: str
+    shortcut: str
