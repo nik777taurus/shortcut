@@ -100,7 +100,7 @@ async def get_qr_code(
 
 
 @router.get(
-    "/r/{shortcut_code}",
+    "/s/{shortcut_code}",
     summary="Редирект по короткому коду",
     include_in_schema=True,
 )

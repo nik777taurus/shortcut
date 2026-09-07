@@ -19,6 +19,9 @@ from app.services.security_service import security_service
 from app.exceptions.main_exceptions import NotFoundException
 from app.exceptions.shortcut_exceptions import UrlBlockedException
 
+# Отличие "None" (удалить поле) от "не передано" в PATCH
+UNSET = object()
+
 
 class ShortcutService:
     def __init__(self, base_registry_url: str = None):
@@ -211,7 +214,7 @@ class ShortcutService:
     #   shortcut_id: UUID - ID короткой ссылки
     #   title: str - новый заголовок (опционально)
     #   target: str - новый адрес для перенаправления (опционально)
-    #   description: str - новое описание (опционально, None удаляет поле)
+    #   description: str | None | UNSET - не передано: не менять; None: удалить поле; str: записать
     #   account_id: UUID - ID аккаунта (опционально)
     #   user_id: UUID - ID пользователя (опционально)
     #   check_account: bool - проверять принадлежность к аккаунту (по умолчанию True)
@@ -226,7 +229,7 @@ class ShortcutService:
         shortcut_id: UUID,
         title: str | None = None,
         target: str | None = None,
-        description: str | None = None,
+        description: str | None | object = UNSET,
         account_id: UUID = None,
         user_id: UUID = None,
         check_account: bool = True,
@@ -236,10 +239,8 @@ class ShortcutService:
             updated_data["title"] = title
         if target is not None:
             updated_data["target"] = target
-        if description is not None:
+        if description is not UNSET:
             updated_data["description"] = description
-        elif description is None and "description" in updated_data:
-            del updated_data["description"]
 
         result = await self.items_service.patch(
             request=request,
@@ -293,7 +294,7 @@ class ShortcutService:
         return get_project(settings.PUBLIC_PROJECT_ID)
 
     def _build_short_url(self, shortcut_code: str) -> str:
-        """Формат без схемы: host/r/code — фронт копирует как https://${shortUrl}."""
+        """Формат без схемы: host/s/code - фронт копирует как https://${shortUrl}."""
         host = settings.SHORTCUT_BASE_HOST.rstrip("/")
         prefix = settings.SHORTCUT_REDIRECT_PREFIX.strip("/")
         if prefix:

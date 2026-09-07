@@ -16,7 +16,7 @@ from app.schemas.shortcut_schemas import ShortcutBody, ShortcutCreateBody
 from app.schemas.shortcut_response_schemas import ResponseShortcut
 
 from app.services.base.utils import HeaderAlias
-from app.services.shortcut_service import shortcut_service
+from app.services.shortcut_service import UNSET, shortcut_service
 
 from app.exceptions.main_exceptions import DeletedException, NotFoundException
 from app.exceptions.shortcut_exceptions import ShortcutNotFound, ShortcutsNotFound
@@ -159,7 +159,7 @@ async def update_shortcut(
             shortcut_id=shortcut_id,
             title=data.title,
             target=data.target,
-            description=data.description,
+            description=data.description if "description" in data.model_fields_set else UNSET,
             account_id=account_id,
             user_id=user_id,
         )
