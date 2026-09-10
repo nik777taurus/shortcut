@@ -100,21 +100,3 @@ async def get_qr_code(
         data=[result],
         info=ResponseInfo(),
     )
-
-
-@router.get(
-    "/s/{shortcut_code}",
-    summary="Редирект по короткому коду",
-    include_in_schema=True,
-)
-@nlog
-async def redirect_shortcut(
-    request: Request,
-    shortcut_code: str,
-):
-    try:
-        target = await shortcut_service.resolve_target(request, shortcut_code)
-    except NotFoundException:
-        raise ShortcutNotFound
-
-    return RedirectResponse(url=target, status_code=status.HTTP_302_FOUND)

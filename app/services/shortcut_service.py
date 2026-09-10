@@ -426,25 +426,25 @@ class ShortcutService:
 
         return self._serialize_shortlink(item)
 
-    async def resolve_target(
-        self,
-        request: Request,
-        shortcut_code: str,
-    ) -> str:
+    # async def resolve_target(
+    #     self,
+    #     request: Request,
+    #     shortcut_code: str,
+    # ) -> str:
 
-        # 1. FAST TRACK: сначала Redis
-        cached = await redis_service.get_shortcut(shortcut_code)
+    #     # 1. FAST TRACK: сначала Redis
+    #     cached = await redis_service.get_shortcut(shortcut_code)
 
-        if cached is not None:
-            if cached.get("status") != "active":
-                raise NotFoundException
+    #     if cached is not None:
+    #         if cached.get("status") != "active":
+    #             raise NotFoundException
 
-            target = cached.get("target")
+    #         target = cached.get("target")
 
-            if not target:
-                raise NotFoundException
+    #         if not target:
+    #             raise NotFoundException
 
-            return target
+    #         return target
 
         # 2. Cache miss.
         # Значит, возможно, это постоянная ссылка зарегистрированного пользователя.
