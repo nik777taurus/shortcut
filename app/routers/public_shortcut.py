@@ -84,7 +84,10 @@ async def get_qr_code(
     shortcut_code: str,
 ) -> ResponseQrCode:
     try:
-        await shortcut_service.get_by_shortcut_code(request, shortcut_code)
+        await shortcut_service.resolve_target(
+            request,
+            shortcut_code
+        )
     except NotFoundException:
         raise ShortcutNotFound
 

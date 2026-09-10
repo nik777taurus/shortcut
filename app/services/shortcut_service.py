@@ -1,6 +1,7 @@
 from uuid import UUID, uuid4
 from datetime import datetime, timezone
 from urllib.parse import quote, urlparse
+from app.services.redis_service import redis_service
 
 from fastapi import Request
 
@@ -188,7 +189,8 @@ class ShortcutService:
 
         meta = {"status": "active"}
 
-        object_code = generate_object_code(project_id, get_account(account_id), shortcut_value)
+        object_code = generate_object_code(
+            project_id, get_account(account_id), shortcut_value)
 
         await self.items_service.create(
             request=request,
@@ -341,32 +343,37 @@ class ShortcutService:
         request: Request,
         url: str,
     ) -> PublicLinkData:
+
+        # 1. Проверяем безопасность URL
         safety = security_service.check_url(url)
+
         if safety.isBlocked:
             raise UrlBlockedException(
-                safety.reasons[0] if safety.reasons else "Ссылка заблокирована из-за соображений безопасности."
+                safety.reasons[0]
+                if safety.reasons
+                else "Ссылка заблокирована из-за соображений безопасности."
             )
 
-        project_id = self._public_project_id()
-        title = self._title_from_url(url)
+        # 2. Генерируем ID и короткий код
+        shortcut_id = uuid4()
 
-        created = await self.create_item(
-            request=request,
-            project_id=project_id,
-            title=title,
+        raw_id = str(shortcut_id).replace("-", "")
+        shortcut_code = hex_to_base62(raw_id[:8])
+
+        # 3. Гостевую ссылку НЕ сохраняем в Registry.
+        # Она временно живёт в Redis.
+        await redis_service.save_temporary_shortcut(
+            shortcut_code=shortcut_code,
             target=url,
-            description="Создано через публичный API",
-            compression=ShortcutCompression.FULL,
-            account_id=None,
-            user_id=None,
         )
 
+        # 4. Возвращаем результат frontend
         return self.to_public_link_data(
-            shortcut_code=created["shortcut"],
+            shortcut_code=shortcut_code,
             original_url=url,
             created_at=datetime.now(timezone.utc),
             is_secure=safety.isSafe,
-            shortcut_id=created["shortcut_id"],
+            shortcut_id=shortcut_id,
             security_score=safety.score,
         )
 
@@ -382,7 +389,7 @@ class ShortcutService:
             request=request,
             project_id=project_id,
             account_id=None,
-            check_account=True,
+            check_account=False,
             check_user=False,
             limit=1,
             offset=0,
@@ -406,23 +413,41 @@ class ShortcutService:
         request: Request,
         shortcut_code: str,
     ) -> str:
-        item = await self.get_by_shortcut_code(request, shortcut_code)
+
+        # 1. FAST TRACK: сначала Redis
+        cached = await redis_service.get_shortcut(shortcut_code)
+
+        if cached is not None:
+            if cached.get("status") != "active":
+                raise NotFoundException
+
+            target = cached.get("target")
+
+            if not target:
+                raise NotFoundException
+
+            return target
+
+        # 2. Cache miss.
+        # Значит, возможно, это постоянная ссылка зарегистрированного пользователя.
+        item = await self.get_by_shortcut_code(
+            request,
+            shortcut_code,
+        )
+
         if not item.target:
             raise NotFoundException
-        return item.target
 
-    def build_qr_result(self, shortcut_code: str) -> QrCodeResult:
-        short_url = self._build_short_url(shortcut_code)
-        full_url = self._build_short_url_full(shortcut_code)
-        qr_image_url = (
-            "https://api.qrserver.com/v1/create-qr-code/"
-            f"?size=240x240&data={quote(full_url, safe='')}"
+        if item.status != "active":
+            raise NotFoundException
+
+        # 3. Нашли в Registry -> кладём в Redis
+        await redis_service.save_permanent_cache(
+            shortcut_code=shortcut_code,
+            target=item.target,
         )
-        return QrCodeResult(
-            shortUrl=short_url,
-            qrImageUrl=qr_image_url,
-            shortcut=shortcut_code,
-        )
+
+        return item.target
 
 
 # Глобальный экземпляр сервиса
