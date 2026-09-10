@@ -5,6 +5,7 @@ from app.services.redis_service import redis_service
 
 from fastapi import Request
 
+
 from app.config import settings
 from app.libs.base62 import hex_to_base62
 from app.schemas.shortcut_schemas import (
@@ -32,6 +33,23 @@ class ShortcutService:
             plural_name=RegistryShortcut.SHORTCUTS,
             base_registry_url=self.base_registry_url,
         )
+
+    def build_qr_result(
+        self,
+        shortcut_code: str,
+    ) -> dict:
+        short_url = self._build_short_url_full(shortcut_code)
+
+        qr_url = (
+            "https://api.qrserver.com/v1/create-qr-code/"
+            f"?size=300x300&data={quote(short_url, safe='')}"
+        )
+
+        return {
+            "shortcut": shortcut_code,
+            "shortUrl": short_url,
+            "qrImageUrl": qr_url,
+        }
 
     def _serialize_shortlink(self, raw: dict) -> ShortcutFullBody:
         data = raw.get("data", {})
