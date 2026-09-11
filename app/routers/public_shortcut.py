@@ -2,6 +2,7 @@ from fastapi import APIRouter, Request, status
 from fastapi.responses import RedirectResponse
 
 from app.libs.nestorlog import nlog
+from app.services.redis_service import redis_service
 
 from app.schemas.base.response_schemas import ResponseDetail, ResponseInfo
 from app.schemas.shortcut_schemas import (
@@ -83,12 +84,12 @@ async def get_qr_code(
     request: Request,
     shortcut_code: str,
 ) -> ResponseQrCode:
-    try:
-        await shortcut_service.resolve_target(
-            request,
-            shortcut_code
-        )
-    except NotFoundException:
+    cached = await redis_service.get_shortcut(shortcut_code)
+
+    if cached is None:
+        raise ShortcutNotFound
+
+    if cached.get("status") != "active":
         raise ShortcutNotFound
 
     result = shortcut_service.build_qr_result(shortcut_code)
