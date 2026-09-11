@@ -1,36 +1,60 @@
 # Короткие ссылки
 
-FastAPI-сервис сокращения ссылок. Persist - внешний Registry (`SERVICE_REGISTRY_URL`), своей PostgreSQL/Redis нет.
+FastAPI-сервис сокращения ссылок.
+
+Для постоянного хранения используется внешний Registry (`SERVICE_REGISTRY_URL`).
+Redis используется для временного хранения и быстрого редиректа.
+Fast Track — отдельный сервис для перехода по коротким ссылкам.
 
 ## Локальный запуск
 
-1. Python 3.12, зависимости:
+1. Установить зависимости:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-2. Конфиг. В репозитории нет `.env` - секреты и адреса окружения. Скопируйте пример:
+2. Создать `.env`:
 
 ```bash
 cp .env.example .env
 ```
 
-Обязательно заполните `SERVICE_REGISTRY_URL`. Для JWT нужны `AUTH_PATH`, `JWT_ALGORITHM`, `ACCESS_TOKEN_PUBLIC_KEY` (или `AUTH_ENABLED=false` для локального старта без проверки токена).
+Для локального запуска без авторизации:
 
-3. Запуск:
-
-```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```env
+AUTH_ENABLED=false
 ```
 
-Документация API: `http://127.0.0.1:8000/docs`.
+3. Запустить проект через Docker Compose:
 
-## Публичные маршруты (фронтенд)
+```bash
+docker compose -f compose.local.yml up --build
+```
 
-- `POST /public/shortcut/` - создать короткую ссылку без авторизации
-- `POST /public/check-url/` - проверка URL
-- `GET /public/qr/{code}` - QR
-- `GET /s/{code}` - редирект на исходный URL
+После запуска:
 
-Авторизованный CRUD конструктора: `/shortcut*`, заголовки `Authorization` и `Project-ID`.
+- Shortcut API: `http://localhost:8000`
+- Swagger: `http://localhost:8000/docs`
+- Fast Track: `http://localhost:8001`
+- Fast Track Swagger: `http://localhost:8001/docs`
+- Redis: `localhost:6379`
+
+## Публичные маршруты
+
+- `POST /public/shortcut/` — создать короткую ссылку без авторизации
+- `POST /public/check-url/` — проверить URL
+- `GET /public/qr/{code}` — получить QR-код
+- `GET /s/{code}` — перейти по короткой ссылке через Fast Track
+
+## Авторизованный CRUD
+
+- `GET /shortcuts/`
+- `GET /shortcut/{id}`
+- `POST /shortcut/`
+- `PATCH /shortcut/{id}`
+- `DELETE /shortcut/{id}`
+
+Для авторизованных запросов используются `Authorization` и `Project-ID`.
+
+Постоянные ссылки хранятся в Registry, Redis используется для быстрого доступа и временных публичных ссылок.
