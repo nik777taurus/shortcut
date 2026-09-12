@@ -1,48 +1,98 @@
 from uuid import UUID, uuid4
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from urllib.parse import quote, urlparse
-from app.services.redis_service import redis_service
 
 from fastapi import Request
 
-
 from app.config import settings
 from app.libs.base62 import hex_to_base62
+
 from app.schemas.shortcut_schemas import (
     RegistryShortcut,
     ShortcutCompression,
     ShortcutFullBody,
     PublicLinkData,
-    QrCodeResult,
 )
+
 from app.services.base.registry.items import ItemsService
-from app.services.base.utils import get_account, get_project, generate_object_code
+from app.services.base.utils import (
+    get_account,
+    get_project,
+    generate_object_code,
+)
+
+from app.services.redis_service import redis_service
 from app.services.security_service import security_service
+
 from app.exceptions.main_exceptions import NotFoundException
 from app.exceptions.shortcut_exceptions import UrlBlockedException
 
-# Отличие "None" (удалить поле) от "не передано" в PATCH
+
 UNSET = object()
 
 
 class ShortcutService:
+
+    LINK_ACTIVE_DAYS = 30
+
     def __init__(self, base_registry_url: str = None):
-        self.base_registry_url = base_registry_url or settings.SERVICE_REGISTRY_URL
+        self.base_registry_url = (
+            base_registry_url
+            or settings.SERVICE_REGISTRY_URL
+        )
+
         self.items_service = ItemsService(
             single_name=RegistryShortcut.SHORTCUT,
             plural_name=RegistryShortcut.SHORTCUTS,
             base_registry_url=self.base_registry_url,
         )
 
+    # ---------------------------------------------------------
+    # Срок действия
+    # ---------------------------------------------------------
+
+    def _is_link_active(
+        self,
+        created_date: datetime | str | None,
+    ) -> bool:
+
+        if not created_date:
+            return False
+
+        if isinstance(created_date, str):
+            created_date = datetime.fromisoformat(
+                created_date.replace("Z", "+00:00")
+            )
+
+        if created_date.tzinfo is None:
+            created_date = created_date.replace(
+                tzinfo=timezone.utc
+            )
+
+        expires_at = (
+            created_date
+            + timedelta(days=self.LINK_ACTIVE_DAYS)
+        )
+
+        return datetime.now(timezone.utc) < expires_at
+
+    # ---------------------------------------------------------
+    # QR
+    # ---------------------------------------------------------
+
     def build_qr_result(
         self,
         shortcut_code: str,
     ) -> dict:
-        short_url = self._build_short_url_full(shortcut_code)
+
+        short_url = self._build_short_url_full(
+            shortcut_code
+        )
 
         qr_url = (
             "https://api.qrserver.com/v1/create-qr-code/"
-            f"?size=300x300&data={quote(short_url, safe='')}"
+            f"?size=300x300&data="
+            f"{quote(short_url, safe='')}"
         )
 
         return {
@@ -51,35 +101,65 @@ class ShortcutService:
             "qrImageUrl": qr_url,
         }
 
-    def _serialize_shortlink(self, raw: dict) -> ShortcutFullBody:
+    # ---------------------------------------------------------
+    # Registry -> frontend
+    # ---------------------------------------------------------
+
+    def _serialize_shortlink(
+        self,
+        raw: dict,
+    ) -> ShortcutFullBody:
+
         data = raw.get("data", {})
-        meta = raw.get("meta", {})
-        return ShortcutFullBody(
-            shortcut_id=raw["id"],
-            title=data.get("title"),
-            description=data.get("description"),
-            target=data.get("target"),
-            status=meta.get("status"),
-            shortcut=data.get("shortcut"),
-            created_date=raw.get("created_date"),
-            modified_date=raw.get("modified_date"),
+
+        shortcut_code = data.get("shortcut")
+        created_date = raw.get("created_date")
+        modified_date = raw.get("modified_date")
+
+        if not shortcut_code:
+            raise NotFoundException
+
+        if not created_date:
+            raise NotFoundException
+
+        # На старых объектах modified_date может отсутствовать.
+        if not modified_date:
+            modified_date = created_date
+
+        short_url = self._build_short_url(
+            shortcut_code
         )
 
-    # Возвращает список коротких ссылок с пагинацией и фильтрацией
-    # Входные параметры:
-    #   request: Request - объект запроса FastAPI
-    #   project_id: UUID - ID проекта
-    #   account_id: UUID - ID аккаунта (опционально)
-    #   limit: int - количество записей на страницу (опционально)
-    #   offset: int - смещение от начала списка (опционально)
-    #   sort_by: str - поле для сортировки (опционально)
-    #   order_by: str - направление сортировки: asc или desc (опционально)
-    #   created_after: datetime - фильтр по дате создания (опционально)
-    #   created_before: datetime - фильтр по дате создания (опционально)
-    #   modified_after: datetime - фильтр по дате изменения (опционально)
-    #   modified_before: datetime - фильтр по дате изменения (опционально)
-    # Выходные параметры:
-    #   dict - словарь с полями count, total, next, previous, results
+        qr_result = self.build_qr_result(
+            shortcut_code
+        )
+
+        is_active = self._is_link_active(
+            created_date
+        )
+
+        return ShortcutFullBody(
+            shortcutId=raw["id"],
+            title=data.get("title") or "",
+            target=data.get("target") or "",
+            description=data.get("description"),
+            shortUrl=short_url,
+            shortcut=shortcut_code,
+            status=(
+                "active"
+                if is_active
+                else "inactive"
+            ),
+            qrImageUrl=qr_result["qrImageUrl"],
+            clicksCount=0,
+            createdAt=created_date,
+            modifiedAt=modified_date,
+        )
+
+    # ---------------------------------------------------------
+    # Список
+    # ---------------------------------------------------------
+
     async def get_list(
         self,
         request: Request,
@@ -87,13 +167,14 @@ class ShortcutService:
         account_id: UUID = None,
         limit: int = None,
         offset: int = None,
-        sort_by: str = None,
-        order_by: str = None,
-        created_after: datetime = None,
-        created_before: datetime = None,
-        modified_after: datetime = None,
-        modified_before: datetime = None,
+        search: str | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
+        status_filter: str | None = None,
+        sort_by: str | None = None,
+        sort_order: str = "desc",
     ) -> dict:
+
         result = await self.items_service.items(
             request=request,
             project_id=project_id,
@@ -102,38 +183,92 @@ class ShortcutService:
             check_user=False,
             limit=limit,
             offset=offset,
-            sort_by=sort_by,
-            order_by=order_by,
             created_after=created_after,
             created_before=created_before,
-            modified_after=modified_after,
-            modified_before=modified_before,
             active_records=True,
             object_type=RegistryShortcut.SHORTCUT,
         )
 
-        if result.get("count", 0) == 0:
-            raise NotFoundException
+        shortcuts = []
+
+        normalized_search = (
+            search.strip().lower()
+            if search
+            else None
+        )
+
+        normalized_status = (
+            status_filter.strip().lower()
+            if status_filter
+            else None
+        )
+
+        for item in result.get("results", []):
+            shortcut = self._serialize_shortlink(item)
+
+            # Поиск по названию
+            if normalized_search:
+                title = shortcut.title.lower()
+
+                if normalized_search not in title:
+                    continue
+
+            # Фильтр по статусу
+            if normalized_status:
+                if shortcut.status != normalized_status:
+                    continue
+
+            # Счётчик переходов
+            shortcut.clicksCount = (
+                await redis_service.get_clicks(
+                    shortcut.shortcut
+                )
+            )
+
+            shortcuts.append(shortcut)
+
+        # ---------------------------------------------
+        # Сортировка
+        # ---------------------------------------------
+
+        reverse = sort_order.lower() == "desc"
+
+        if sort_by in (
+            "createdAt",
+            "created_date",
+        ):
+            shortcuts.sort(
+                key=lambda item: item.createdAt,
+                reverse=reverse,
+            )
+
+        elif sort_by in (
+            "clicksCount",
+            "clicks_count",
+        ):
+            shortcuts.sort(
+                key=lambda item: item.clicksCount,
+                reverse=reverse,
+            )
+
+        elif sort_by == "status":
+            shortcuts.sort(
+                key=lambda item: item.status,
+                reverse=reverse,
+            )
 
         return {
-            "count": result.get("count", 0),
-            "total": result.get("total", 0),
+            "count": len(shortcuts),
+            "total": len(shortcuts),
             "next": result.get("next"),
             "previous": result.get("previous"),
-            "results": [self._serialize_shortlink(item) for item in result.get("results", [])],
+            "results": shortcuts,
         }
 
-    # Получает одну короткую ссылку по ID
-    # Входные параметры:
-    #   request: Request - объект запроса FastAPI
-    #   project_id: UUID - ID проекта
-    #   shortcut_id: UUID - ID короткой ссылки
-    #   account_id: UUID - ID аккаунта (опционально)
-    #   check_account: bool - проверять принадлежность к аккаунту (по умолчанию True)
-    # Выходные параметры:
-    #   ShortcutFullBody - объект короткой ссылки
-    # Исключения:
-    #   NotFoundException - если объект не найден или не является короткой ссылкой
+    # ---------------------------------------------------------
+    # Одна ссылка
+    # ---------------------------------------------------------
+
     async def get_item(
         self,
         request: Request,
@@ -142,6 +277,7 @@ class ShortcutService:
         account_id: UUID = None,
         check_account: bool = True,
     ) -> ShortcutFullBody:
+
         result = await self.items_service.get(
             request=request,
             object_id=shortcut_id,
@@ -152,27 +288,28 @@ class ShortcutService:
             active_records=True,
         )
 
-        if result.get("object_type") != RegistryShortcut.SHORTCUT:
+        if (
+            result.get("object_type")
+            != RegistryShortcut.SHORTCUT
+        ):
             raise NotFoundException
 
-        return self._serialize_shortlink(result)
+        shortcut = self._serialize_shortlink(
+            result
+        )
 
-    # Создаёт новую короткую ссылку
-    # Входные параметры:
-    #   request: Request - объект запроса FastAPI
-    #   project_id: UUID - ID проекта
-    #   title: str - заголовок короткой ссылки
-    #   target: str - адрес для перенаправления
-    #   description: str - короткое описание (опционально)
-    #   shortcut_id: UUID - ID короткой ссылки (опционально, генерируется при отсутствии)
-    #   compression: ShortcutCompression - тип сжатия (по умолчанию FULL)
-    #   shortcut: str - значение короткого адреса (обязательно при compression=PLAIN)
-    #   account_id: UUID - ID аккаунта (опционально)
-    #   user_id: UUID - ID пользователя (опционально)
-    # Выходные параметры:
-    #   dict - словарь с полями shortcut_id и shortcut
-    # Исключения:
-    #   DuplicateException - если object_code уже существует (проксируется от реестра)
+        shortcut.clicksCount = (
+            await redis_service.get_clicks(
+                shortcut.shortcut
+            )
+        )
+
+        return shortcut
+
+    # ---------------------------------------------------------
+    # Создание постоянной ссылки
+    # ---------------------------------------------------------
+
     async def create_item(
         self,
         request: Request,
@@ -181,20 +318,33 @@ class ShortcutService:
         target: str,
         description: str | None = None,
         shortcut_id: UUID | None = None,
-        compression: ShortcutCompression = ShortcutCompression.FULL,
+        compression: ShortcutCompression = (
+            ShortcutCompression.FULL
+        ),
         shortcut: str | None = None,
         account_id: UUID = None,
         user_id: UUID = None,
     ) -> dict:
+
         if shortcut_id is None:
             shortcut_id = uuid4()
 
-        raw_id = str(shortcut_id).replace("-", "")
+        raw_id = str(shortcut_id).replace(
+            "-",
+            "",
+        )
 
         if compression == ShortcutCompression.FULL:
-            shortcut_value = hex_to_base62(raw_id[:8])
+            shortcut_value = hex_to_base62(
+                raw_id[:8]
+            )
         else:
             shortcut_value = shortcut
+
+        if not shortcut_value:
+            raise ValueError(
+                "Не удалось сформировать короткий код"
+            )
 
         object_data = {
             "title": title,
@@ -202,13 +352,19 @@ class ShortcutService:
             "compression": compression.value,
             "shortcut": shortcut_value,
         }
+
         if description is not None:
             object_data["description"] = description
 
-        meta = {"status": "active"}
+        meta = {
+            "status": "active",
+        }
 
         object_code = generate_object_code(
-            project_id, get_account(account_id), shortcut_value)
+            project_id,
+            get_account(account_id),
+            shortcut_value,
+        )
 
         await self.items_service.create(
             request=request,
@@ -222,26 +378,26 @@ class ShortcutService:
             user_id=user_id,
         )
 
+        # Постоянная ссылка сразу попадает
+        # в Redis-кэш Fast Track.
+        await redis_service.save_permanent_cache(
+            shortcut_code=shortcut_value,
+            target=target,
+        )
+
         return {
-            "shortcut_id": shortcut_id,
+            "shortcutId": shortcut_id,
+            "shortUrl": self._build_short_url(
+                shortcut_value
+            ),
             "shortcut": shortcut_value,
+            "status": "active",
         }
 
-    # Частично обновляет короткую ссылку
-    # Входные параметры:
-    #   request: Request - объект запроса FastAPI
-    #   project_id: UUID - ID проекта
-    #   shortcut_id: UUID - ID короткой ссылки
-    #   title: str - новый заголовок (опционально)
-    #   target: str - новый адрес для перенаправления (опционально)
-    #   description: str | None | UNSET - не передано: не менять; None: удалить поле; str: записать
-    #   account_id: UUID - ID аккаунта (опционально)
-    #   user_id: UUID - ID пользователя (опционально)
-    #   check_account: bool - проверять принадлежность к аккаунту (по умолчанию True)
-    # Выходные параметры:
-    #   dict - обновлённый объект короткой ссылки
-    # Исключения:
-    #   NotFoundException - если объект не найден или не является короткой ссылкой
+    # ---------------------------------------------------------
+    # Изменение ссылки
+    # ---------------------------------------------------------
+
     async def update_item(
         self,
         request: Request,
@@ -254,11 +410,23 @@ class ShortcutService:
         user_id: UUID = None,
         check_account: bool = True,
     ) -> dict:
+
+        current_item = await self.get_item(
+            request=request,
+            project_id=project_id,
+            shortcut_id=shortcut_id,
+            account_id=account_id,
+            check_account=check_account,
+        )
+
         updated_data = {}
+
         if title is not None:
             updated_data["title"] = title
+
         if target is not None:
             updated_data["target"] = target
+
         if description is not UNSET:
             updated_data["description"] = description
 
@@ -273,21 +441,20 @@ class ShortcutService:
             data=updated_data,
         )
 
+        # Target изменился ->
+        # Fast Track сразу получает новый URL.
+        if target is not None:
+            await redis_service.save_permanent_cache(
+                shortcut_code=current_item.shortcut,
+                target=target,
+            )
+
         return result
 
-    # Мягко удаляет короткую ссылку
-    # Входные параметры:
-    #   request: Request - объект запроса FastAPI
-    #   project_id: UUID - ID проекта
-    #   shortcut_id: UUID - ID короткой ссылки
-    #   account_id: UUID - ID аккаунта (опционально)
-    #   user_id: UUID - ID пользователя (опционально)
-    #   check_account: bool - проверять принадлежность к аккаунту (по умолчанию True)
-    # Выходные параметры:
-    #   dict - объект короткой ссылки с обновлённым статусом
-    # Исключения:
-    #   NotFoundException - если объект не найден
-    #   DeletedException - если объект уже удалён
+    # ---------------------------------------------------------
+    # Удаление ссылки
+    # ---------------------------------------------------------
+
     async def delete_item(
         self,
         request: Request,
@@ -297,6 +464,18 @@ class ShortcutService:
         user_id: UUID = None,
         check_account: bool = True,
     ) -> dict:
+
+        # Сначала узнаём short code,
+        # потому что после удаления объекта
+        # получить его уже не получится.
+        current_item = await self.get_item(
+            request=request,
+            project_id=project_id,
+            shortcut_id=shortcut_id,
+            account_id=account_id,
+            check_account=check_account,
+        )
+
         result = await self.items_service.delete(
             request=request,
             object_id=shortcut_id,
@@ -308,24 +487,64 @@ class ShortcutService:
             change_code=True,
         )
 
+        # Удаляем redirect-кэш.
+        await redis_service.delete_shortcut(
+            current_item.shortcut
+        )
+
         return result
 
-    def _public_project_id(self) -> UUID:
-        return get_project(settings.PUBLIC_PROJECT_ID)
+    # ---------------------------------------------------------
+    # Public helpers
+    # ---------------------------------------------------------
 
-    def _build_short_url(self, shortcut_code: str) -> str:
-        """Формат без схемы: host/s/code - фронт копирует как https://${shortUrl}."""
-        host = settings.SHORTCUT_BASE_HOST.rstrip("/")
-        prefix = settings.SHORTCUT_REDIRECT_PREFIX.strip("/")
+    def _public_project_id(self) -> UUID:
+        return get_project(
+            settings.PUBLIC_PROJECT_ID
+        )
+
+    def _build_short_url(
+        self,
+        shortcut_code: str,
+    ) -> str:
+
+        host = settings.SHORTCUT_BASE_HOST.rstrip(
+            "/"
+        )
+
+        prefix = (
+            settings.SHORTCUT_REDIRECT_PREFIX
+            .strip("/")
+        )
+
         if prefix:
-            return f"{host}/{prefix}/{shortcut_code}"
+            return (
+                f"{host}/{prefix}/"
+                f"{shortcut_code}"
+            )
+
         return f"{host}/{shortcut_code}"
 
-    def _build_short_url_full(self, shortcut_code: str) -> str:
-        return f"https://{self._build_short_url(shortcut_code)}"
+    def _build_short_url_full(
+        self,
+        shortcut_code: str,
+    ) -> str:
 
-    def _title_from_url(self, url: str) -> str:
-        hostname = urlparse(url).hostname or "link"
+        return (
+            f"https://"
+            f"{self._build_short_url(shortcut_code)}"
+        )
+
+    def _title_from_url(
+        self,
+        url: str,
+    ) -> str:
+
+        hostname = (
+            urlparse(url).hostname
+            or "link"
+        )
+
         return f"Ссылка {hostname}"
 
     def to_public_link_data(
@@ -338,15 +557,27 @@ class ShortcutService:
         shortcut_id: UUID | None = None,
         security_score: int | None = None,
     ) -> PublicLinkData:
+
         if isinstance(created_at, datetime):
-            created_iso = created_at.astimezone(timezone.utc).isoformat()
+            created_iso = (
+                created_at
+                .astimezone(timezone.utc)
+                .isoformat()
+            )
+
         elif created_at:
             created_iso = str(created_at)
+
         else:
-            created_iso = datetime.now(timezone.utc).isoformat()
+            created_iso = (
+                datetime.now(timezone.utc)
+                .isoformat()
+            )
 
         return PublicLinkData(
-            shortUrl=self._build_short_url(shortcut_code),
+            shortUrl=self._build_short_url(
+                shortcut_code
+            ),
             originalUrl=original_url,
             createdAt=created_iso,
             isSecure=is_secure,
@@ -355,52 +586,67 @@ class ShortcutService:
             securityScore=security_score,
         )
 
-    # Создаёт публичную (гостевую) короткую ссылку для фронтенда
+    # ---------------------------------------------------------
+    # Временная гостевая ссылка
+    # ---------------------------------------------------------
+
     async def create_public_item(
         self,
         request: Request,
         url: str,
     ) -> PublicLinkData:
 
-        # 1. Проверяем безопасность URL
-        safety = security_service.check_url(url)
+        safety = security_service.check_url(
+            url
+        )
 
         if safety.isBlocked:
             raise UrlBlockedException(
                 safety.reasons[0]
                 if safety.reasons
-                else "Ссылка заблокирована из-за соображений безопасности."
+                else (
+                    "Ссылка заблокирована "
+                    "из-за соображений безопасности."
+                )
             )
 
-        # 2. Генерируем ID и короткий код
         shortcut_id = uuid4()
 
-        raw_id = str(shortcut_id).replace("-", "")
-        shortcut_code = hex_to_base62(raw_id[:8])
+        raw_id = str(shortcut_id).replace(
+            "-",
+            "",
+        )
 
-        # 3. Гостевую ссылку НЕ сохраняем в Registry.
-        # Она временно живёт в Redis.
+        shortcut_code = hex_to_base62(
+            raw_id[:8]
+        )
+
         await redis_service.save_temporary_shortcut(
             shortcut_code=shortcut_code,
             target=url,
         )
 
-        # 4. Возвращаем результат frontend
         return self.to_public_link_data(
             shortcut_code=shortcut_code,
             original_url=url,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(
+                timezone.utc
+            ),
             is_secure=safety.isSafe,
             shortcut_id=shortcut_id,
             security_score=safety.score,
         )
 
-    # Ищет короткую ссылку по коду (data.shortcut) в публичном проекте
+    # ---------------------------------------------------------
+    # Registry lookup по short code
+    # ---------------------------------------------------------
+
     async def get_by_shortcut_code(
         self,
         request: Request,
         shortcut_code: str,
     ) -> ShortcutFullBody:
+
         project_id = self._public_project_id()
 
         result = await self.items_service.items(
@@ -417,56 +663,22 @@ class ShortcutService:
         )
 
         results = result.get("results") or []
+
         if not results:
             raise NotFoundException
 
         item = results[0]
-        if item.get("object_type") and item.get("object_type") != RegistryShortcut.SHORTCUT:
+
+        if (
+            item.get("object_type")
+            and item.get("object_type")
+            != RegistryShortcut.SHORTCUT
+        ):
             raise NotFoundException
 
-        return self._serialize_shortlink(item)
-
-    # async def resolve_target(
-    #     self,
-    #     request: Request,
-    #     shortcut_code: str,
-    # ) -> str:
-
-    #     # 1. FAST TRACK: сначала Redis
-    #     cached = await redis_service.get_shortcut(shortcut_code)
-
-    #     if cached is not None:
-    #         if cached.get("status") != "active":
-    #             raise NotFoundException
-
-    #         target = cached.get("target")
-
-    #         if not target:
-    #             raise NotFoundException
-
-    #         return target
-
-        # 2. Cache miss.
-        # Значит, возможно, это постоянная ссылка зарегистрированного пользователя.
-        item = await self.get_by_shortcut_code(
-            request,
-            shortcut_code,
+        return self._serialize_shortlink(
+            item
         )
 
-        if not item.target:
-            raise NotFoundException
 
-        if item.status != "active":
-            raise NotFoundException
-
-        # 3. Нашли в Registry -> кладём в Redis
-        await redis_service.save_permanent_cache(
-            shortcut_code=shortcut_code,
-            target=item.target,
-        )
-
-        return item.target
-
-
-# Глобальный экземпляр сервиса
 shortcut_service = ShortcutService()

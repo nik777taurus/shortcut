@@ -1,8 +1,13 @@
 from app.schemas.base.response_schemas import SuccessfulResponse
-from app.schemas.shortcut_schemas import ShortcutFullBody, PublicLinkData, UrlSafetyResult, QrCodeResult
+
+from app.schemas.shortcut_schemas import (
+    ShortcutFullBody,
+    PublicLinkData,
+    UrlSafetyResult,
+    QrCodeResult,
+)
 
 
-#   Список шаблонов
 class ResponseShortcut(SuccessfulResponse):
     data: list[ShortcutFullBody]
 
