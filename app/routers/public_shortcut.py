@@ -1,10 +1,20 @@
-from fastapi import APIRouter, Request, status
-from fastapi.responses import RedirectResponse
+
+from uuid import UUID
+from typing import Annotated
+from fastapi import APIRouter, Request, status, Header
+
+from app.services.base.utils import HeaderAlias
 
 from app.libs.nestorlog import nlog
 from app.services.redis_service import redis_service
+from app.libs.auth import validate_permissions
+from app.libs.auth.token import token_info
 
-from app.schemas.base.response_schemas import ResponseDetail, ResponseInfo
+from app.schemas.base.response_schemas import (
+    ResponseDetail,
+    ResponseInfo,
+    SuccessfulResponse
+)
 from app.schemas.shortcut_schemas import (
     PublicShortcutCreateBody,
     UrlSafetyCheckBody,
@@ -97,6 +107,54 @@ async def get_qr_code(
         detail=ResponseDetail(
             code="OK",
             message="QR-код сформирован",
+        ),
+        data=[result],
+        info=ResponseInfo(),
+    )
+
+
+# ---------------------------------------------------------
+# Сохранение гостевой ссылки после авторизации
+# ---------------------------------------------------------
+@router.post(
+    "/shortcut/{shortcut_code}/claim",
+    status_code=status.HTTP_200_OK,
+    response_model=SuccessfulResponse,
+    response_model_exclude_none=True,
+    summary="Сохранить публичную ссылку после авторизации",
+)
+@nlog
+@validate_permissions()
+async def claim_public_shortcut(
+    request: Request,
+    project_id: Annotated[
+        UUID,
+        Header(alias=HeaderAlias.PROJECT_ID),
+    ],
+    shortcut_code: str,
+) -> SuccessfulResponse:
+
+    token = token_info(request)
+
+    account_id = token.account_id
+    user_id = token.user_id
+
+    try:
+        result = await shortcut_service.claim_public_shortcut(
+            request=request,
+            project_id=project_id,
+            shortcut_code=shortcut_code,
+            account_id=account_id,
+            user_id=user_id,
+        )
+
+    except NotFoundException:
+        raise ShortcutNotFound
+
+    return SuccessfulResponse(
+        detail=ResponseDetail(
+            code="OK",
+            message="Публичная ссылка сохранена в реестре",
         ),
         data=[result],
         info=ResponseInfo(),

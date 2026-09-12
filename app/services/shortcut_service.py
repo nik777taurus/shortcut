@@ -680,5 +680,55 @@ class ShortcutService:
             item
         )
 
+    # ---------------------------------------------------------
+    # Сохранение гостевой ссылки после авторизации
+    # ---------------------------------------------------------
+
+    async def claim_public_shortcut(
+        self,
+        request: Request,
+        project_id: UUID,
+        shortcut_code: str,
+        account_id: UUID,
+        user_id: UUID,
+    ) -> dict:
+        # 1. Ищем временную гостевую ссылку в Redis
+        cached = await redis_service.get_shortcut(shortcut_code)
+
+        if cached is None:
+            raise NotFoundException
+
+        # Забрать можно только временную ссылку
+        if not cached.get("temporary"):
+            raise ValueError("Короткая ссылка уже сохранена")
+
+        target = cached.get("target")
+
+        if not target:
+            raise NotFoundException
+
+        # 2. Сохраняем её в Registry,
+        # сохраняя ТОТ ЖЕ short code
+        result = await self.create_item(
+            request=request,
+            project_id=project_id,
+            title=self._title_from_url(target),
+            target=target,
+            description=None,
+            compression=ShortcutCompression.PLAIN,
+            shortcut=shortcut_code,
+            account_id=account_id,
+            user_id=user_id,
+        )
+
+        # 3. Убираем TTL и превращаем Redis-запись
+        # в постоянный Fast Track cache
+        await redis_service.save_permanent_cache(
+            shortcut_code=shortcut_code,
+            target=target,
+        )
+
+        return result
+
 
 shortcut_service = ShortcutService()

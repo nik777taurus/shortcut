@@ -298,3 +298,5 @@ async def delete_shortcut(
         ),
         info=ResponseInfo(),
     )
+
+
