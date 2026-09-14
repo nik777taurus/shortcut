@@ -6,16 +6,15 @@ from app.config import settings
 
 
 class RedisService:
+
+    PUBLIC_SHORTCUT_TTL_SECONDS = 48 * 60 * 60
+
     def __init__(self):
         self.redis = Redis.from_url(
             settings.REDIS_URL,
             encoding="utf-8",
             decode_responses=True,
         )
-
-    # ---------------------------------------------------------
-    # Redis keys
-    # ---------------------------------------------------------
 
     @staticmethod
     def _key(shortcut_code: str) -> str:
@@ -26,7 +25,7 @@ class RedisService:
         return f"clicks:{shortcut_code}"
 
     # ---------------------------------------------------------
-    # Временная публичная ссылка
+    # Временная гостевая ссылка
     # ---------------------------------------------------------
 
     async def save_temporary_shortcut(
@@ -34,6 +33,7 @@ class RedisService:
         shortcut_code: str,
         target: str,
     ) -> None:
+
         value = {
             "target": target,
             "status": "active",
@@ -43,11 +43,11 @@ class RedisService:
         await self.redis.set(
             self._key(shortcut_code),
             json.dumps(value),
-            ex=settings.PUBLIC_SHORTCUT_TTL_SECONDS,
+            ex=self.PUBLIC_SHORTCUT_TTL_SECONDS,
         )
 
     # ---------------------------------------------------------
-    # Постоянный кэш Fast Track
+    # Постоянный Fast Track cache
     # ---------------------------------------------------------
 
     async def save_permanent_cache(
@@ -55,12 +55,14 @@ class RedisService:
         shortcut_code: str,
         target: str,
     ) -> None:
+
         value = {
             "target": target,
             "status": "active",
             "temporary": False,
         }
 
+        # TTL здесь НЕТ.
         await self.redis.set(
             self._key(shortcut_code),
             json.dumps(value),
@@ -74,6 +76,7 @@ class RedisService:
         self,
         shortcut_code: str,
     ) -> dict | None:
+
         value = await self.redis.get(
             self._key(shortcut_code)
         )
@@ -84,13 +87,14 @@ class RedisService:
         return json.loads(value)
 
     # ---------------------------------------------------------
-    # Удаление ссылки из кэша
+    # Удаление ссылки
     # ---------------------------------------------------------
 
     async def delete_shortcut(
         self,
         shortcut_code: str,
     ) -> None:
+
         await self.redis.delete(
             self._key(shortcut_code)
         )
@@ -103,12 +107,7 @@ class RedisService:
         self,
         shortcut_code: str,
     ) -> int:
-        """
-        Увеличивает количество переходов по ссылке на 1.
 
-        Redis INCR атомарный, поэтому одновременные переходы
-        не должны приводить к потере счётчика.
-        """
         clicks = await self.redis.incr(
             self._clicks_key(shortcut_code)
         )
@@ -119,10 +118,7 @@ class RedisService:
         self,
         shortcut_code: str,
     ) -> int:
-        """
-        Возвращает количество переходов.
-        Если переходов ещё не было, возвращает 0.
-        """
+
         clicks = await self.redis.get(
             self._clicks_key(shortcut_code)
         )
@@ -136,16 +132,10 @@ class RedisService:
         self,
         shortcut_code: str,
     ) -> None:
-        """
-        Удаляет счётчик переходов.
-        """
+
         await self.redis.delete(
             self._clicks_key(shortcut_code)
         )
-
-    # ---------------------------------------------------------
-    # Закрытие Redis
-    # ---------------------------------------------------------
 
     async def close(self) -> None:
         await self.redis.aclose()

@@ -1,5 +1,5 @@
 from uuid import UUID, uuid4
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from urllib.parse import quote, urlparse
 
 from fastapi import Request
@@ -33,8 +33,6 @@ UNSET = object()
 
 class ShortcutService:
 
-    LINK_ACTIVE_DAYS = 30
-
     def __init__(self, base_registry_url: str = None):
         self.base_registry_url = (
             base_registry_url
@@ -46,35 +44,6 @@ class ShortcutService:
             plural_name=RegistryShortcut.SHORTCUTS,
             base_registry_url=self.base_registry_url,
         )
-
-    # ---------------------------------------------------------
-    # Срок действия
-    # ---------------------------------------------------------
-
-    def _is_link_active(
-        self,
-        created_date: datetime | str | None,
-    ) -> bool:
-
-        if not created_date:
-            return False
-
-        if isinstance(created_date, str):
-            created_date = datetime.fromisoformat(
-                created_date.replace("Z", "+00:00")
-            )
-
-        if created_date.tzinfo is None:
-            created_date = created_date.replace(
-                tzinfo=timezone.utc
-            )
-
-        expires_at = (
-            created_date
-            + timedelta(days=self.LINK_ACTIVE_DAYS)
-        )
-
-        return datetime.now(timezone.utc) < expires_at
 
     # ---------------------------------------------------------
     # QR
@@ -111,6 +80,7 @@ class ShortcutService:
     ) -> ShortcutFullBody:
 
         data = raw.get("data", {})
+        meta = raw.get("meta", {})
 
         shortcut_code = data.get("shortcut")
         created_date = raw.get("created_date")
@@ -122,7 +92,6 @@ class ShortcutService:
         if not created_date:
             raise NotFoundException
 
-        # На старых объектах modified_date может отсутствовать.
         if not modified_date:
             modified_date = created_date
 
@@ -134,9 +103,13 @@ class ShortcutService:
             shortcut_code
         )
 
-        is_active = self._is_link_active(
-            created_date
-        )
+        # Для MVP постоянная ссылка не имеет срока действия.
+        # Статус берём из Registry.
+        status = meta.get("status", "active")
+
+        # Пока frontend ожидает только active / inactive.
+        if status not in ("active", "inactive"):
+            status = "active"
 
         return ShortcutFullBody(
             shortcutId=raw["id"],
@@ -145,11 +118,7 @@ class ShortcutService:
             description=data.get("description"),
             shortUrl=short_url,
             shortcut=shortcut_code,
-            status=(
-                "active"
-                if is_active
-                else "inactive"
-            ),
+            status=status,
             qrImageUrl=qr_result["qrImageUrl"],
             clicksCount=0,
             createdAt=created_date,
@@ -204,7 +173,9 @@ class ShortcutService:
         )
 
         for item in result.get("results", []):
-            shortcut = self._serialize_shortlink(item)
+            shortcut = self._serialize_shortlink(
+                item
+            )
 
             # Поиск по названию
             if normalized_search:
@@ -218,7 +189,7 @@ class ShortcutService:
                 if shortcut.status != normalized_status:
                     continue
 
-            # Счётчик переходов
+            # Количество переходов
             shortcut.clicksCount = (
                 await redis_service.get_clicks(
                     shortcut.shortcut
@@ -227,9 +198,9 @@ class ShortcutService:
 
             shortcuts.append(shortcut)
 
-        # ---------------------------------------------
+        # -------------------------------------------------
         # Сортировка
-        # ---------------------------------------------
+        # -------------------------------------------------
 
         reverse = sort_order.lower() == "desc"
 
@@ -378,8 +349,9 @@ class ShortcutService:
             user_id=user_id,
         )
 
-        # Постоянная ссылка сразу попадает
-        # в Redis-кэш Fast Track.
+        # Постоянная ссылка хранится в Registry.
+        # В Redis держим кэш для быстрого Fast Track redirect.
+        # TTL для постоянной ссылки НЕ устанавливаем.
         await redis_service.save_permanent_cache(
             shortcut_code=shortcut_value,
             target=target,
@@ -441,8 +413,8 @@ class ShortcutService:
             data=updated_data,
         )
 
-        # Target изменился ->
-        # Fast Track сразу получает новый URL.
+        # Если target изменился,
+        # сразу обновляем Fast Track cache.
         if target is not None:
             await redis_service.save_permanent_cache(
                 shortcut_code=current_item.shortcut,
@@ -465,9 +437,6 @@ class ShortcutService:
         check_account: bool = True,
     ) -> dict:
 
-        # Сначала узнаём short code,
-        # потому что после удаления объекта
-        # получить его уже не получится.
         current_item = await self.get_item(
             request=request,
             project_id=project_id,
@@ -487,7 +456,7 @@ class ShortcutService:
             change_code=True,
         )
 
-        # Удаляем redirect-кэш.
+        # Удаляем Fast Track cache.
         await redis_service.delete_shortcut(
             current_item.shortcut
         )
@@ -587,7 +556,7 @@ class ShortcutService:
         )
 
     # ---------------------------------------------------------
-    # Временная гостевая ссылка
+    # Создание временной гостевой ссылки
     # ---------------------------------------------------------
 
     async def create_public_item(
@@ -621,6 +590,8 @@ class ShortcutService:
             raw_id[:8]
         )
 
+        # Публичная ссылка существует в Redis 48 часов.
+        # Сам TTL задаётся в RedisService.
         await redis_service.save_temporary_shortcut(
             shortcut_code=shortcut_code,
             target=url,
@@ -692,23 +663,34 @@ class ShortcutService:
         account_id: UUID,
         user_id: UUID,
     ) -> dict:
-        # 1. Ищем временную гостевую ссылку в Redis
-        cached = await redis_service.get_shortcut(shortcut_code)
 
+        # Гостевая ссылка пока находится в Redis.
+        cached = await redis_service.get_shortcut(
+            shortcut_code
+        )
+
+        # Если прошло 48 часов,
+        # Redis уже удалил её по TTL.
         if cached is None:
             raise NotFoundException
 
-        # Забрать можно только временную ссылку
+        # Claim разрешён только для гостевой ссылки.
         if not cached.get("temporary"):
-            raise ValueError("Короткая ссылка уже сохранена")
+            raise ValueError(
+                "Короткая ссылка уже сохранена"
+            )
 
         target = cached.get("target")
 
         if not target:
             raise NotFoundException
 
-        # 2. Сохраняем её в Registry,
-        # сохраняя ТОТ ЖЕ short code
+        # Сохраняем в Registry,
+        # сохраняя ТОТ ЖЕ short code.
+        #
+        # create_item() после успешного сохранения
+        # сам заменит временную Redis-запись
+        # на permanent cache без TTL.
         result = await self.create_item(
             request=request,
             project_id=project_id,
@@ -719,13 +701,6 @@ class ShortcutService:
             shortcut=shortcut_code,
             account_id=account_id,
             user_id=user_id,
-        )
-
-        # 3. Убираем TTL и превращаем Redis-запись
-        # в постоянный Fast Track cache
-        await redis_service.save_permanent_cache(
-            shortcut_code=shortcut_code,
-            target=target,
         )
 
         return result
