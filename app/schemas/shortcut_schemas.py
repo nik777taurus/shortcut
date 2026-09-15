@@ -1,17 +1,25 @@
 from uuid import UUID
 from datetime import datetime
-from enum import StrEnum, IntEnum
+from enum import StrEnum
+from typing import Literal
+from urllib.parse import urlparse
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 
-#   Данные для сохранения в реестре
+# ---------------------------------------------------------
+# Данные для сохранения в Registry
+# ---------------------------------------------------------
+
 class RegistryShortcut(StrEnum):
     SHORTCUT = "shortcut"
     SHORTCUTS = "shortcuts"
 
 
-#   Методы компрессии
+# ---------------------------------------------------------
+# Методы компрессии
+# ---------------------------------------------------------
+
 class ShortcutCompression(StrEnum):
     FULL = "full"
     PLAIN = "plain"
@@ -23,26 +31,255 @@ class ShortcutItem(BaseModel):
     value: str | None = None
 
 
-#   Тело короткой ссылки
-class ShortcutBody(BaseModel):
-    shortcut_id: UUID | None = None                               #   ID короткой ссылки
-    title: str | None = None                                      #   Заголовок короткой ссылки
-    description: str | None = None                                #   Короткое описание
-    target: str  | None = None                                    #   Адрес для перенаправления
-    compression: ShortcutCompression = ShortcutCompression.FULL   #   Метод компрессии
+# ---------------------------------------------------------
+# Создание постоянной короткой ссылки
+# ---------------------------------------------------------
+
+class ShortcutCreateBody(BaseModel):
+    """Создание постоянной короткой ссылки."""
+
+    title: str = Field(
+        ...,
+        description="Название короткой ссылки",
+        examples=["Рассылка сентября"],
+    )
+
+    target: str = Field(
+        ...,
+        description="Целевой URL",
+        examples=["https://example.com/promo"],
+    )
+
+    description: str | None = Field(
+        default=None,
+        description="Описание короткой ссылки",
+        examples=["Ссылка для рекламной рассылки"],
+    )
+
+    @field_validator("target")
+    @classmethod
+    def validate_target(cls, value: str) -> str:
+        trimmed = (value or "").strip()
+
+        if not trimmed:
+            raise ValueError("Введите ссылку")
+
+        parsed = urlparse(trimmed)
+
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError(
+                "Некорректный URL. Используйте http:// или https://"
+            )
+
+        return trimmed
+
+
+# ---------------------------------------------------------
+# Редактирование постоянной короткой ссылки
+# ---------------------------------------------------------
+
+class ShortcutUpdateBody(BaseModel):
+    """Редактирование короткой ссылки."""
+
+    title: str | None = None
+
+    target: str | None = Field(
+        default=None,
+        description="Новый целевой URL",
+        examples=["https://example.com/new-page"],
+    )
+
+    description: str | None = None
+
+    @field_validator("target")
+    @classmethod
+    def validate_target(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+
+        trimmed = value.strip()
+
+        if not trimmed:
+            raise ValueError("Введите ссылку")
+
+        parsed = urlparse(trimmed)
+
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError(
+                "Некорректный URL. Используйте http:// или https://"
+            )
+
+        return trimmed
+
+
+# ---------------------------------------------------------
+# Ответ frontend для постоянной короткой ссылки
+# GET /shortcuts/
+# GET /shortcut/{shortcut_id}
+# ---------------------------------------------------------
+
+class ShortcutFullBody(BaseModel):
+    """Данные короткой ссылки для frontend."""
+
+    shortcutId: UUID = Field(
+        ...,
+        description="ID короткой ссылки",
+    )
+
+    title: str = Field(
+        ...,
+        description="Название короткой ссылки",
+        examples=["Рассылка сентября"],
+    )
+
+    target: str = Field(
+        ...,
+        description="Целевой URL",
+        examples=["https://example.com/promo"],
+    )
+
+    description: str | None = Field(
+        default=None,
+        description="Описание короткой ссылки",
+    )
+
+    shortUrl: str = Field(
+        ...,
+        description="Готовая короткая ссылка",
+        examples=["localhost:8001/s/Ab3xQ9"],
+    )
+
+    shortcut: str = Field(
+        ...,
+        description="Короткий код",
+        examples=["Ab3xQ9"],
+    )
+
+    status: Literal["active", "inactive"] = Field(
+        ...,
+        description="Статус ссылки. Через 30 дней становится inactive.",
+        examples=["active"],
+    )
+
+    qrImageUrl: str | None = Field(
+        default=None,
+        description="URL изображения QR-кода",
+    )
+
+    clicksCount: int = Field(
+        default=0,
+        ge=0,
+        description="Количество переходов",
+        examples=[15],
+    )
+
+    createdAt: datetime = Field(
+        ...,
+        description="Дата создания",
+    )
+
+    modifiedAt: datetime = Field(
+        ...,
+        description="Дата последнего изменения",
+    )
+
+
+# ---------------------------------------------------------
+# Публичный API
+# ---------------------------------------------------------
+
+class PublicShortcutCreateBody(BaseModel):
+    """Тело запроса гостевого сокращения."""
+
+    url: str = Field(
+        ...,
+        description="Длинный URL для сокращения",
+        examples=["https://example.com/path"],
+    )
+
+    @field_validator("url")
+    @classmethod
+    def validate_url(cls, value: str) -> str:
+        trimmed = (value or "").strip()
+
+        if not trimmed:
+            raise ValueError("Введите ссылку")
+
+        parsed = urlparse(trimmed)
+
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError(
+                "Некорректный URL. Проверьте формат URL."
+            )
+
+        return trimmed
+
+
+class PublicLinkData(BaseModel):
+    """Ответ публичного API."""
+
+    shortUrl: str
+    originalUrl: str
+    createdAt: str
+    isSecure: bool
+
+    shortcut_id: UUID | None = None
     shortcut: str | None = None
+    securityScore: int | None = None
 
 
-#   Тело короткой ссылки при вставке данных
-class ShortcutCreateBody(ShortcutBody):
-    title: str
-    target: str
+# ---------------------------------------------------------
+# Проверка безопасности URL
+# ---------------------------------------------------------
+
+class UrlSafetyCheckBody(BaseModel):
+    url: str = Field(
+        ...,
+        description="URL для проверки безопасности",
+    )
+
+    @field_validator("url")
+    @classmethod
+    def validate_url(cls, value: str) -> str:
+        trimmed = (value or "").strip()
+
+        if not trimmed:
+            raise ValueError("Введите ссылку")
+
+        return trimmed
 
 
-class ShortcutFullBody(ShortcutBody):
-    shortcut_id: UUID
-    status: str | None = None
-    shortcut: str                      #   Короткий адрес
-    created_date: datetime
-    modified_date: datetime
- 
+class UrlSafetyResult(BaseModel):
+    """Результат проверки безопасности."""
+
+    url: str
+
+    threatLevel: Literal[
+        "safe",
+        "suspicious",
+        "blocked",
+    ]
+
+    isSafe: bool
+    isSuspicious: bool
+    isBlocked: bool
+
+    reasons: list[str]
+
+    score: int
+    timestamp: str
+    checkedBy: str
+
+    recommendations: list[str]
+
+    error: str | None = None
+
+
+# ---------------------------------------------------------
+# QR-код
+# ---------------------------------------------------------
+
+class QrCodeResult(BaseModel):
+    shortUrl: str
+    qrImageUrl: str
+    shortcut: str

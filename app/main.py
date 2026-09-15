@@ -5,6 +5,7 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
 from contextlib import asynccontextmanager
 
+
 from app.config import settings
 
 from app.libs.auth import init_auth
@@ -14,8 +15,11 @@ from app.libs.nestorlog import init_logger
 
 from app.routers.info import router as info_router
 from app.routers.shortcut_methods import router as shortcut_router
+from app.routers.public_shortcut import router as public_shortcut_router
 
 from app.schemas.base.response_schemas import ResponseDetail, ExceptionDetail
+
+from app.services.redis_service import redis_service
 
 
 @asynccontextmanager
@@ -43,6 +47,7 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         # При завершении закрываем клиент
+        await redis_service.close()
         await app.requests_client.close()
 
 
@@ -56,6 +61,7 @@ app.add_middleware(SessionContextMiddleware)
 
 app.include_router(info_router)
 app.include_router(shortcut_router)
+app.include_router(public_shortcut_router)
 
 origins = settings.ALLOWED_HOSTS.split()
 
