@@ -219,3 +219,18 @@
     height: 40px;
   }
 }
+
+.result-card-temporary-warning {
+  margin: 8px 0 0 0;
+  padding: 10px 12px;
+  font-size: var(--font-size-md, 16px);
+  line-height: 1.5;
+  color: var(--primary, #3B6EA0);
+}
+
+@media (max-width: 640px) {
+  .result-card-temporary-warning {
+    font-size: var(--font-size-xs, 12px);
+    padding: 8px 10px;
+  }
+}

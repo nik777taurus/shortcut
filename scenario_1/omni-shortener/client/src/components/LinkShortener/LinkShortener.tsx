@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Button from '../Button/Button';
-import { checkUrlSafety } from '../../utils/securityChecker';
-import { LinkShortenerProps, ValidationResult, SafetyResult } from '../../utils/types';
+import { checkUrlSafety, createShortcut } from '../../utils/api';
+import { validateUrlFormat } from '../../utils/validators';
+import { LinkShortenerProps } from '../../utils/types';
 import lockIcon from '../../assets/lock.svg';
 import errorIcon from '../../assets/error.svg';
 import './LinkShortener.css';
@@ -9,16 +10,20 @@ import './LinkShortener.css';
 function LinkShortener({
   onShortened,
   isResultMode = false,
-  originalUrl = ''
+  originalUrl = '',
 }: LinkShortenerProps): JSX.Element {
   const [url, setUrl] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [validationError, setValidationError] = useState<string>('');
-  const [validationType, setValidationType] = useState<'empty' | 'invalid' | 'blocked' | 'suspicious' | ''>('');
+  const [validationType, setValidationType] = useState<
+    'empty' | 'invalid' | 'blocked' | 'suspicious' | ''
+  >('');
   const [isUrlValid, setIsUrlValid] = useState<boolean>(false);
   const [isChecking, setIsChecking] = useState<boolean>(false);
   const [debouncedUrl, setDebouncedUrl] = useState<string>('');
-  const [securityMessage, setSecurityMessage] = useState<string>('Мы автоматически проверим безопасность вашей ссылки');
+  const [securityMessage, setSecurityMessage] = useState<string>(
+    'Мы автоматически проверим безопасность вашей ссылки'
+  );
   const [showSecurityNote, setShowSecurityNote] = useState<boolean>(true);
 
   // При получении URL из пропсов (после сокращения)
@@ -33,68 +38,14 @@ function LinkShortener({
     }
   }, [originalUrl]);
 
-  // Скрываем блок безопасности при ошибках
+  // Debounce
   useEffect(() => {
-    if (validationError && (validationType === 'blocked' || validationType === 'invalid')) {
-      setShowSecurityNote(false);
-    } else if (!validationError && url) {
-      setShowSecurityNote(true);
-    }
-  }, [validationError, validationType, url]);
+    if (isResultMode) return;
+    const timer = setTimeout(() => setDebouncedUrl(url), 500);
+    return () => clearTimeout(timer);
+  }, [url, isResultMode]);
 
-  // Сбрасываем сообщение при возврате на начальный экран
-  useEffect(() => {
-    if (!isResultMode && !url) {
-      setSecurityMessage('Мы автоматически проверим безопасность вашей ссылки');
-      setShowSecurityNote(true);
-    }
-  }, [isResultMode, url]);
-
-  // Обновляем сообщение при валидации
-  useEffect(() => {
-    if (isUrlValid && url && !isResultMode) {
-      setSecurityMessage('Ваши данные безопасны и надежно защищены');
-      setShowSecurityNote(true);
-    } else if (!isResultMode && !isUrlValid && url) {
-      setSecurityMessage('Мы автоматически проверим безопасность вашей ссылки');
-    }
-  }, [isUrlValid, url, isResultMode]);
-
-  const hasSuspiciousKeywords = useCallback((input: string): boolean => {
-    const suspiciousKeywords: string[] = [
-      'free', 'gift', 'bonus', 'win', 'prize', 'jackpot',
-      'congratulations', 'you-won', 'claim', 'reward',
-      'fortune', 'lucky', 'secret', 'private', 'exclusive',
-      'limited', 'urgent', 'verify', 'confirm', 'account',
-      'security', 'update', 'tax-refund', 'stimulus',
-      'paypal', 'apple', 'microsoft', 'bank', 'credit',
-      'loan', 'insurance', 'medication', 'pharmacy',
-      'viagra', 'cialis', 'casino', 'bet', 'poker',
-      'roulette', 'slot',
-    ];
-
-    const lowerInput = input.toLowerCase();
-    return suspiciousKeywords.some(keyword => lowerInput.includes(keyword));
-  }, []);
-
-  const validateUrlFormat = useCallback((input: string): ValidationResult => {
-    if (!input || !input.trim()) {
-      return { valid: false, message: 'Введите ссылку', type: 'empty' };
-    }
-
-    const trimmed = input.trim();
-
-    try {
-      const urlObj = new URL(trimmed);
-      if (!urlObj.protocol.startsWith('http')) {
-        return { valid: false, message: 'Некорректный URL. Проверьте формат URL.', type: 'invalid' };
-      }
-      return { valid: true, message: '', type: '', url: trimmed };
-    } catch {
-      return { valid: false, message: 'Некорректный URL. Проверьте формат URL.', type: 'invalid' };
-    }
-  }, []);
-
+  // Проверка безопасности через API
   const checkSecurity = useCallback(async (urlToCheck: string): Promise<void> => {
     if (!urlToCheck) return;
 
@@ -104,19 +55,13 @@ function LinkShortener({
     setShowSecurityNote(true);
 
     try {
-      if (hasSuspiciousKeywords(urlToCheck)) {
-        setValidationError('Некорректный URL. Проверьте формат URL.');
-        setValidationType('invalid');
-        setIsUrlValid(false);
-        setShowSecurityNote(false);
-        setIsChecking(false);
-        return;
-      }
-
-      const safetyResult: SafetyResult = await checkUrlSafety(urlToCheck);
+      const safetyResult = await checkUrlSafety(urlToCheck);
 
       if (safetyResult.isBlocked) {
-        setValidationError('Ссылка заблокирована из-за соображений безопасности.');
+        setValidationError(
+          safetyResult.reasons?.[0] ||
+          'Ссылка заблокирована из-за соображений безопасности.'
+        );
         setValidationType('blocked');
         setIsUrlValid(false);
         setShowSecurityNote(false);
@@ -125,27 +70,24 @@ function LinkShortener({
         setValidationError('');
         setValidationType('');
         setShowSecurityNote(true);
+        setSecurityMessage('Ваши данные безопасны и надежно защищены');
       }
     } catch (error) {
       console.error('Security check error:', error);
-      setValidationError('Ссылка заблокирована из-за соображений безопасности.');
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Ссылка заблокирована из-за соображений безопасности.';
+      setValidationError(message);
       setValidationType('blocked');
       setIsUrlValid(false);
       setShowSecurityNote(false);
     } finally {
       setIsChecking(false);
     }
-  }, [hasSuspiciousKeywords]);
+  }, []);
 
-  useEffect(() => {
-    if (isResultMode) return;
-
-    const timer = setTimeout(() => {
-      setDebouncedUrl(url);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [url, isResultMode]);
-
+  // Автоматическая проверка после debounce
   useEffect(() => {
     if (isResultMode) return;
 
@@ -154,6 +96,7 @@ function LinkShortener({
       setValidationError('');
       setValidationType('');
       setShowSecurityNote(true);
+      setSecurityMessage('Мы автоматически проверим безопасность вашей ссылки');
       return;
     }
 
@@ -169,9 +112,9 @@ function LinkShortener({
     checkSecurity(formatValidation.url!);
   }, [debouncedUrl, validateUrlFormat, checkSecurity, isResultMode]);
 
+  // Отправка формы
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
-
     if (isResultMode) return;
 
     if (!isUrlValid) {
@@ -186,23 +129,31 @@ function LinkShortener({
     setIsLoading(true);
 
     try {
-      const mockResponse = await new Promise<{ shortUrl: string; originalUrl: string; createdAt: string; isSecure: boolean }>((resolve) => {
-        setTimeout(() => {
-          resolve({
-            shortUrl: `omni/${Math.random().toString(36).substring(2, 8)}`,
-            originalUrl: url.trim(),
-            createdAt: new Date().toISOString(),
-            isSecure: true,
-          });
-        }, 800);
+      const shortcutData = await createShortcut(url.trim());
+
+      onShortened({
+        shortUrl: shortcutData.shortUrl,
+        originalUrl: shortcutData.originalUrl,
+        createdAt: shortcutData.createdAt,
+        isSecure: shortcutData.isSecure,
+        shortcut: shortcutData.shortcut,
+        shortcutId: shortcutData.shortcut_id,
+        securityScore: shortcutData.securityScore,
       });
 
-      onShortened(mockResponse);
       setShowSecurityNote(true);
-
     } catch (err) {
-      setValidationError('Некорректный URL. Проверьте формат URL.');
-      setValidationType('invalid');
+      const message =
+        err instanceof Error ? err.message : 'Ошибка при создании ссылки';
+      setValidationError(message);
+
+      // Определяем тип ошибки по коду
+      const code = (err as Error & { code?: string }).code;
+      if (code === 'URL_BLOCKED') {
+        setValidationType('blocked');
+      } else {
+        setValidationType('invalid');
+      }
       setShowSecurityNote(false);
     } finally {
       setIsLoading(false);
@@ -211,7 +162,6 @@ function LinkShortener({
 
   const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
     if (isResultMode) return;
-
     const newUrl = e.target.value;
     setUrl(newUrl);
 
@@ -220,6 +170,7 @@ function LinkShortener({
       setValidationType('');
       setIsUrlValid(false);
       setShowSecurityNote(true);
+      setSecurityMessage('Мы автоматически проверим безопасность вашей ссылки');
     }
   };
 
@@ -243,7 +194,8 @@ function LinkShortener({
               value={url}
               onChange={handleUrlChange}
               placeholder="Вставьте ссылку"
-              className={`shortener-input ${validationError ? 'error' : ''} ${isResultMode ? 'result-mode' : ''}`}
+              className={`shortener-input ${validationError ? 'error' : ''} ${isResultMode ? 'result-mode' : ''
+                }`}
               disabled={isLoading || isChecking || isResultMode}
               readOnly={isResultMode}
             />
@@ -266,7 +218,10 @@ function LinkShortener({
         </div>
 
         {validationError && !isResultMode && (
-          <div className={`shortener-error ${validationType === 'blocked' ? 'blocked' : ''} ${validationType === 'invalid' ? 'invalid' : ''}`}>
+          <div
+            className={`shortener-error ${validationType === 'blocked' ? 'blocked' : ''
+              } ${validationType === 'invalid' ? 'invalid' : ''}`}
+          >
             <img src={errorIcon} alt="Ошибка" className="shortener-error-icon" />
             {validationError}
           </div>

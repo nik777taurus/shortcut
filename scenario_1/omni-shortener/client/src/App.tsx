@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Header from './components/Header/Header';
 import LinkShortener from './components/LinkShortener/LinkShortener';
 import ResultCard from './components/ResultCard/ResultCard';
 import AuthPrompt from './components/AuthPrompt/AuthPrompt';
+import { getGuestShortcuts } from './utils/guestShortcuts';
 import { LinkData } from './utils/types';
 import './App.css';
 
@@ -13,6 +14,26 @@ function App(): JSX.Element {
   const [showAuthPrompt, setShowAuthPrompt] = useState<boolean>(false);
   const [lastInputUrl, setLastInputUrl] = useState<string>('');
   const [resetKey, setResetKey] = useState<number>(0);
+
+  // При загрузке — восстанавливаем последнюю гостевую ссылку
+  useEffect(() => {
+    const guests = getGuestShortcuts();
+    if (guests.length > 0) {
+      const last = guests[0];
+      setShortenedLink({
+        shortUrl: last.shortUrl,
+        originalUrl: last.originalUrl,
+        createdAt: last.createdAt,
+        isSecure: true,
+        shortcut: last.shortcut,
+        shortcutId: last.shortcutId,
+      });
+      setOriginalUrl(last.originalUrl);
+      setLastInputUrl(last.originalUrl);
+      setShowResult(true);
+      setShowAuthPrompt(true);
+    }
+  }, []);
 
   const handleShortened = (data: LinkData): void => {
     setShortenedLink(data);
@@ -27,7 +48,7 @@ function App(): JSX.Element {
     setShortenedLink(null);
     setLastInputUrl('');
     setShowAuthPrompt(false);
-    setResetKey(prev => prev + 1);
+    setResetKey((prev) => prev + 1);
   };
 
   return (

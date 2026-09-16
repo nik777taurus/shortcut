@@ -1,9 +1,13 @@
+import type { ReactNode } from 'react';
+
 // Типы для ссылки
 export interface LinkData {
   shortUrl: string;
   originalUrl: string;
   createdAt: string;
   isSecure: boolean;
+  shortcut: string;
+  shortcutId?: string; // ← добавлено
   securityScore?: number;
 }
 
@@ -24,7 +28,7 @@ export interface SafetyResult {
 
 // Типы для пропсов компонентов
 export interface ButtonProps {
-  children: React.ReactNode;
+  children: ReactNode;
   variant?: 'primary' | 'outline';
   size?: 'sm' | 'md' | 'lg';
   disabled?: boolean;
