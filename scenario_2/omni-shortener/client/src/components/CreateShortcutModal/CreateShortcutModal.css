@@ -1,0 +1,30 @@
+.create-shortcut-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.create-shortcut-textarea {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--gray-100);
+  background: var(--primary-bg);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md, 16px);
+  color: var(--text);
+  outline: none;
+  resize: vertical;
+  min-height: 80px;
+  transition: all 0.2s ease;
+}
+
+.create-shortcut-textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(59, 110, 160, 0.1);
+  background: var(--white);
+}
+
+.create-shortcut-textarea::placeholder {
+  color: var(--text-placeholder);
+}
