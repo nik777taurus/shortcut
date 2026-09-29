@@ -1,6 +1,8 @@
 .marketing-block {
+  margin: 0 auto;
   padding: 24px;
   border-radius: 16px;
+  max-width: 1840px;
   background: var(--bg-secondary, #f8fafc);
   box-shadow:
     0px 2px 8px 0px rgba(29, 79, 145, 0.05),
@@ -79,7 +81,7 @@
 
   &__right {
     display: grid;
-    grid-template-columns: repeat(4, 319px);
+    grid-template-columns: repeat(4, 1fr);
     gap: 24px;
 
     @media (max-width: 1900px) {
