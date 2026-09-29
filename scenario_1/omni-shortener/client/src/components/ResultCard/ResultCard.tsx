@@ -10,6 +10,7 @@ import copyIcon from '../../assets/content_copy.svg';
 import qrIcon from '../../assets/qr_code.svg';
 import autorenewIcon from '../../assets/autorenew.svg';
 import checkCircleIcon from '../../assets/check_circle.svg';
+import { notify } from '../../services/notification';
 import './ResultCard.scss';
 
 function ResultCard({
@@ -34,29 +35,31 @@ function ResultCard({
   }, [link]);
 
   const handleCopy = async (): Promise<void> => {
-    try {
-      // Короткая ссылка приходит без протокола, добавляем https://
-      const fullUrl = link.shortUrl.startsWith('http')
-        ? link.shortUrl
-        : `https://${link.shortUrl}`;
+    const fullUrl = link.shortUrl.startsWith('http')
+      ? link.shortUrl
+      : `https://${link.shortUrl}`;
 
+    try {
       await navigator.clipboard.writeText(fullUrl);
       setCopied(true);
+      notify.success('Ссылка успешно скопирована в буфер обмена');
       setTimeout(() => setCopied(false), 3000);
     } catch (err) {
       console.error('Failed to copy:', err);
       // Fallback
-      const fullUrl = link.shortUrl.startsWith('http')
-        ? link.shortUrl
-        : `https://${link.shortUrl}`;
-      const textArea = document.createElement('textarea');
-      textArea.value = fullUrl;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 3000);
+      try {
+        const textArea = document.createElement('textarea');
+        textArea.value = fullUrl;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+        setCopied(true);
+        notify.success('Ссылка успешно скопирована в буфер обмена');
+        setTimeout(() => setCopied(false), 3000);
+      } catch (fallbackErr) {
+        notify.error('Не удалось скопировать ссылку в буфер');
+      }
     }
   };
 
@@ -65,9 +68,10 @@ function ResultCard({
     try {
       const qrData = await getQrCode(link.shortcut);
       window.open(qrData.qrImageUrl, '_blank');
+      notify.info('QR-код открыт в новой вкладке');
     } catch (err) {
       console.error('QR code error:', err);
-      alert('Не удалось получить QR-код');
+      notify.apiError(err, 'Не удалось получить QR-код');
     } finally {
       setQrLoading(false);
     }
