@@ -1,29 +1,29 @@
-import { HeaderProps } from '../../utils/types';
+import { HeaderProps } from '@/utils/types.ts';
 import logoImage from '../../assets/logo.svg';
 import arrowIcon from '../../assets/arrow-right.svg';
 import moveLeftIcon from '../../assets/move-left.svg';
-import './Header.css';
+import './Header.scss';
 
-function Header({ }: HeaderProps): JSX.Element {
+function Header({}: HeaderProps): JSX.Element {
   return (
     <header className="header">
-      <div className="header-container">
-        <nav className="header-nav-left">
-          <a href="/" className="header-nav-link">
-            <img src={moveLeftIcon} alt="" className="header-nav-icon" />
+      <div className="header__container">
+        <nav className="header__nav header__nav--left">
+          <a href="/" className="header__link">
+            <img src={moveLeftIcon} alt="" className="header__icon" />
             На главную
           </a>
         </nav>
 
-        <a href="/" className="header-logo">
-          <img src={logoImage} alt="OmniNotice" className="header-logo-image" />
+        <a href="/" className="header__logo">
+          <img src={logoImage} alt="OmniNotice" className="header__logo-img" />
         </a>
 
-        <div className="header-nav-right">
-          <button className="header-nav-link outline">Войти</button>
-          <button className="header-nav-link primary">
+        <div className="header__nav header__nav--right">
+          <button className="header__link header__link--outline">Войти</button>
+          <button className="header__link header__link--primary">
             Попробовать бесплатно
-            <img src={arrowIcon} alt="" className="header-arrow-icon" />
+            <img src={arrowIcon} alt="" className="header__arrow" />
           </button>
         </div>
       </div>

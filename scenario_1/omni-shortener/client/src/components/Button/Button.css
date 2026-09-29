@@ -32,12 +32,12 @@
 }
 
 .btn-primary {
-  background: var(--primary, #3B6EA0);
-  color: var(--white, #FFFFFF);
+  background: var(--primary, #3b6ea0);
+  color: var(--white, #ffffff);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--btn-hover, #34608C);
+  background: var(--btn-hover, #34608c);
 }
 
 .btn-primary:active:not(:disabled) {
@@ -52,8 +52,8 @@
 
 .btn-outline {
   background: transparent;
-  color: var(--text-link, #2D547B);
-  border: 1px solid var(--primary, #3B6EA0);
+  color: var(--text-link, #2d547b);
+  border: 1px solid var(--primary, #3b6ea0);
 }
 
 .btn-outline:hover:not(:disabled) {

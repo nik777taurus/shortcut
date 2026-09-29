@@ -38,7 +38,10 @@ export interface QrCodeData {
 }
 
 // ---------- Вспомогательная функция для обработки ошибок ----------
-const handleError = async (response: Response, fallbackMessage: string): Promise<never> => {
+const handleError = async (
+  response: Response,
+  fallbackMessage: string,
+): Promise<never> => {
   let message = fallbackMessage;
   let code = 'UNKNOWN';
 
@@ -107,7 +110,7 @@ export const getQrCode = async (shortcutCode: string): Promise<QrCodeData> => {
 export const claimShortcut = async (
   shortcutCode: string,
   projectId: string,
-  accessToken: string
+  accessToken: string,
 ): Promise<void> => {
   const response = await fetch(
     `${API_BASE_URL}/shortcut/${shortcutCode}/claim`,
@@ -117,7 +120,7 @@ export const claimShortcut = async (
         Authorization: `Bearer ${accessToken}`,
         'Project-ID': projectId,
       },
-    }
+    },
   );
 
   if (!response.ok) {

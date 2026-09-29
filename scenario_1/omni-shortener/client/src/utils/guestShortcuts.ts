@@ -36,7 +36,7 @@ export const saveGuestShortcut = (shortcut: {
   createdAt: string;
 }): GuestShortcut => {
   const expiresAt = new Date(
-    Date.now() + TTL_HOURS * 60 * 60 * 1000
+    Date.now() + TTL_HOURS * 60 * 60 * 1000,
   ).toISOString();
 
   const item: GuestShortcut = {
@@ -61,7 +61,7 @@ export const saveGuestShortcut = (shortcut: {
 // Удалить ссылку из хранилища (например, после claim)
 export const removeGuestShortcut = (shortcutCode: string): void => {
   const updated = getGuestShortcuts().filter(
-    (s) => s.shortcut !== shortcutCode
+    (s) => s.shortcut !== shortcutCode,
   );
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));

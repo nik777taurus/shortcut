@@ -37,10 +37,11 @@ export interface ButtonProps {
   className?: string;
 }
 
-export interface HeaderProps { }
+export interface HeaderProps {}
 
 export interface LinkShortenerProps {
   onShortened: (data: LinkData) => void;
+  onShortenSuccess?: () => void; // ← НОВОЕ
   isResultMode?: boolean;
   originalUrl?: string;
 }
@@ -51,7 +52,7 @@ export interface ResultCardProps {
   onNewLink: () => void;
 }
 
-export interface AuthPromptProps { }
+export interface AuthPromptProps {}
 
 // Типы для состояния валидации
 export interface ValidationResult {

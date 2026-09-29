@@ -1,3 +1,4 @@
+import React from 'react';
 import Button from '../Button/Button';
 import { AuthPromptProps } from '../../utils/types';
 import { claimShortcut } from '../../utils/api';
@@ -14,7 +15,7 @@ import './AuthPrompt.css';
  */
 async function claimAllGuestShortcuts(
   accessToken: string,
-  projectId: string
+  projectId: string,
 ): Promise<void> {
   const guests = getGuestShortcuts();
 
@@ -38,7 +39,7 @@ async function claimAllGuestShortcuts(
   }
 }
 
-function AuthPrompt({ }: AuthPromptProps): JSX.Element {
+function AuthPrompt({}: AuthPromptProps): React.ReactElement {
   /**
    * Временная заглушка: имитирует успешный вход.
    * Замените на реальную логику — редирект на страницу логина,
@@ -89,14 +90,15 @@ function AuthPrompt({ }: AuthPromptProps): JSX.Element {
       <div className="auth-prompt-content">
         <h3 className="auth-prompt-title">Хотите управлять ссылками?</h3>
         <p className="auth-prompt-description">
-          Храните все короткие ссылки в личном кабинете, редактируйте целевой URL и отслеживайте переходы.
+          Храните все короткие ссылки в личном кабинете, редактируйте целевой
+          URL и отслеживайте переходы.
         </p>
       </div>
       <div className="auth-prompt-actions">
-        <Button variant="outline" size="sm" onClick={handleLogin}>
+        <Button variant="outline" size="md" onClick={handleLogin}>
           Войти
         </Button>
-        <Button variant="primary" size="sm" onClick={handleRegister}>
+        <Button variant="primary" size="md" onClick={handleRegister}>
           Зарегистрироваться
         </Button>
       </div>

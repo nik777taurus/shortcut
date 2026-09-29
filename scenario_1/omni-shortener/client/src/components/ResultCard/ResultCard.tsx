@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
 import Button from '../Button/Button';
 import { getQrCode } from '../../utils/api';
-import { saveGuestShortcut, getGuestTtlHours } from '../../utils/guestShortcuts';
+import {
+  saveGuestShortcut,
+  getGuestTtlHours,
+} from '../../utils/guestShortcuts';
 import { ResultCardProps } from '../../utils/types';
 import copyIcon from '../../assets/content_copy.svg';
 import qrIcon from '../../assets/qr_code.svg';
@@ -9,7 +12,11 @@ import autorenewIcon from '../../assets/autorenew.svg';
 import checkCircleIcon from '../../assets/check_circle.svg';
 import './ResultCard.css';
 
-function ResultCard({ link, originalUrl, onNewLink }: ResultCardProps): JSX.Element {
+function ResultCard({
+  link,
+  originalUrl,
+  onNewLink,
+}: ResultCardProps): JSX.Element {
   const [copied, setCopied] = useState<boolean>(false);
   const [qrLoading, setQrLoading] = useState<boolean>(false);
 
@@ -116,8 +123,8 @@ function ResultCard({ link, originalUrl, onNewLink }: ResultCardProps): JSX.Elem
 
           {/* Предупреждение о временном хранении */}
           <p className="result-card-temporary-warning">
-            Гостевая ссылка хранится временно — {ttl} часов.
-            Зарегистрируйтесь, чтобы сохранить её навсегда.
+            Гостевая ссылка хранится временно — {ttl} часов. Зарегистрируйтесь,
+            чтобы сохранить её навсегда.
           </p>
         </div>
       </div>

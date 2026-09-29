@@ -9,29 +9,30 @@
 
 :root {
   /* Цвета из макета */
-  --primary: #3B6EA0;
-  --primary-bg: #F8FAFC;
-  --primary-bg-hover: #E2EBF3;
-  --secondary: #00C496;
-  --secondary-bg: #EBFFFA;
-  --secondary-hover: #008F6D;
-  --text: #12233F;
-  --text-secondary: #52525B;
-  --text-placeholder: #A1A1AA;
-  --text-disabled: #8A8A99;
-  --text-link: #2D547B;
-  --btn-solid: #3B6EA0;
-  --btn-hover: #34608C;
-  --btn-outline: #A6C2DE;
+  --primary: #3b6ea0;
+  --primary-bg: #f8fafc;
+  --primary-bg-hover: #e2ebf3;
+  --secondary: #00c496;
+  --secondary-bg: #ebfffa;
+  --secondary-hover: #008f6d;
+  --text: #12233f;
+  --text-secondary: #52525b;
+  --text-placeholder: #a1a1aa;
+  --text-disabled: #8a8a99;
+  --text-link: #2d547b;
+  --btn-solid: #3b6ea0;
+  --btn-hover: #34608c;
+  --btn-outline: #a6c2de;
   --btn-outline-hover: #ebf5ff;
-  --disabled: #3B6EA0;
-  --bg: #ECF2F8;
-  --white: #FFFFFF;
-  --gray-100: #EEEEF9;
-  --primary-50: #E6F3F8;
-  --error: #EF4444;
-  --warning: #F59E0B;
-  --success: #00C497;
+  --disabled: #3b6ea0;
+  --bg: #ecf2f8;
+  --white: #ffffff;
+  --snow: #fafafa;
+  --gray-100: #eeeef9;
+  --primary-50: #e6f3f8;
+  --error: #ef4444;
+  --warning: #f59e0b;
+  --success: #00c497;
   --secondary-100: #aee5d1;
   --icon-btn-hover: #f0fdf4;
 
@@ -47,7 +48,8 @@
   --font-size-3xl: 28px;
 
   /* Тени */
-  --shadow-card: 0px 2px 8px rgba(29, 79, 145, 0.05), 0px 12px 32px rgba(29, 79, 145, 0.07);
+  --shadow-card:
+    0px 2px 8px rgba(29, 79, 145, 0.05), 0px 12px 32px rgba(29, 79, 145, 0.07);
 }
 
 body {

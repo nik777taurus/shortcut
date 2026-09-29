@@ -4,6 +4,7 @@ import LinkShortener from './components/LinkShortener/LinkShortener';
 import ResultCard from './components/ResultCard/ResultCard';
 import AuthPrompt from './components/AuthPrompt/AuthPrompt';
 import { getGuestShortcuts } from './utils/guestShortcuts';
+import { MarketingBlock } from './components/MarketingBlock/MarketingBlock';
 import { LinkData } from './utils/types';
 import './App.css';
 
@@ -14,6 +15,7 @@ function App(): JSX.Element {
   const [showAuthPrompt, setShowAuthPrompt] = useState<boolean>(false);
   const [lastInputUrl, setLastInputUrl] = useState<string>('');
   const [resetKey, setResetKey] = useState<number>(0);
+  const [showMarketing, setShowMarketing] = useState<boolean>(true); // ← НОВОЕ
 
   // При загрузке — восстанавливаем последнюю гостевую ссылку
   useEffect(() => {
@@ -32,6 +34,7 @@ function App(): JSX.Element {
       setLastInputUrl(last.originalUrl);
       setShowResult(true);
       setShowAuthPrompt(true);
+      setShowMarketing(false); // ← скрываем маркетинг, т.к. ссылка уже есть
     }
   }, []);
 
@@ -41,6 +44,7 @@ function App(): JSX.Element {
     setLastInputUrl(data.originalUrl);
     setShowResult(true);
     setShowAuthPrompt(true);
+    setShowMarketing(false); // ← скрываем маркетинг после сокращения
   };
 
   const handleReset = (): void => {
@@ -49,6 +53,7 @@ function App(): JSX.Element {
     setLastInputUrl('');
     setShowAuthPrompt(false);
     setResetKey((prev) => prev + 1);
+    setShowMarketing(true); // ← показываем маркетинг снова
   };
 
   return (
@@ -56,22 +61,26 @@ function App(): JSX.Element {
       <Header />
       <main className="main">
         <div className="container">
-          <LinkShortener
-            key={resetKey}
-            onShortened={handleShortened}
-            isResultMode={showResult}
-            originalUrl={lastInputUrl}
-          />
-
-          {showResult && shortenedLink && (
-            <ResultCard
-              link={shortenedLink}
-              originalUrl={originalUrl}
-              onNewLink={handleReset}
+          <div className="main-content">
+            <LinkShortener
+              key={resetKey}
+              onShortened={handleShortened}
+              isResultMode={showResult}
+              originalUrl={lastInputUrl}
+              onShortenSuccess={() => setShowMarketing(false)} // ← НОВОЕ
             />
-          )}
 
-          {showAuthPrompt && <AuthPrompt />}
+            {showResult && shortenedLink && (
+              <ResultCard
+                link={shortenedLink}
+                originalUrl={originalUrl}
+                onNewLink={handleReset}
+              />
+            )}
+
+            {showAuthPrompt && <AuthPrompt />}
+          </div>
+          {showMarketing && <MarketingBlock />} {/* ← УСЛОВНЫЙ РЕНДЕР */}
         </div>
       </main>
     </div>
