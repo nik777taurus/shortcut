@@ -1,0 +1,76 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  /* Цвета из макета */
+  --primary: #3b6ea0;
+  --primary-bg: #f8fafc;
+  --primary-bg-hover: #e2ebf3;
+  --primary-50: #e6f3f8;
+  --secondary: #00c496;
+  --secondary-bg: #ebfffa;
+  --secondary-hover: #008f6d;
+  --secondary-100: #aee5d1;
+  --text: #12233f;
+  --text-secondary: #52525b;
+  --text-placeholder: #a1a1aa;
+  --text-disabled: #8a8a99;
+  --text-link: #2d547b;
+  --btn-solid: #3b6ea0;
+  --btn-hover: #34608c;
+  --btn-outline: #a6c2de;
+  --btn-outline-hover: #ebf5ff;
+  --disabled: #3b6ea0;
+  --bg: #ecf2f8;
+  --bg-secondary: #f8fafc;
+  --white: #ffffff;
+  --snow: #fafafa;
+  --gray-100: #eeeef9;
+  --error: #ef4444;
+  --warning: #f59e0b;
+  --success: #00c497;
+  --icon-btn-hover: #f0fdf4;
+
+  /* Шрифты */
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-size-2xs: 10px;
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 22px;
+  --font-size-3xl: 28px;
+
+  /* Тени */
+  --shadow-card:
+    0px 2px 8px rgba(29, 79, 145, 0.05), 0px 12px 32px rgba(29, 79, 145, 0.07);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-family);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button {
+  font-family: var(--font-family);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}

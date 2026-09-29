@@ -1,3 +1,5 @@
+import type { LinkData } from './types';
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 // ---------- Типы ответов бэкенда ----------
@@ -7,12 +9,13 @@ interface ApiResponse<T> {
   info: Record<string, unknown>;
 }
 
-export interface ShortcutData {
+// Описывает сырой ответ бэкенда — не экспортируем, это деталь реализации API-слоя.
+interface RawShortcutData {
   shortUrl: string;
   originalUrl: string;
   createdAt: string;
   isSecure: boolean;
-  shortcut_id: string;
+  shortcut_id: string; // snake_case — как отдаёт бэкенд
   shortcut: string;
   securityScore: number;
 }
@@ -38,7 +41,10 @@ export interface QrCodeData {
 }
 
 // ---------- Вспомогательная функция для обработки ошибок ----------
-const handleError = async (response: Response, fallbackMessage: string): Promise<never> => {
+const handleError = async (
+  response: Response,
+  fallbackMessage: string,
+): Promise<never> => {
   let message = fallbackMessage;
   let code = 'UNKNOWN';
 
@@ -60,7 +66,9 @@ const handleError = async (response: Response, fallbackMessage: string): Promise
 // ---------- Публичные эндпоинты ----------
 
 // POST /public/shortcut/ — создать короткую ссылку
-export const createShortcut = async (url: string): Promise<ShortcutData> => {
+// Маппинг snake_case → camelCase происходит здесь — на границе с API.
+// Всё приложение работает с camelCase и не знает о формате бэкенда.
+export const createShortcut = async (url: string): Promise<LinkData> => {
   const response = await fetch(`${API_BASE_URL}/public/shortcut/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -71,16 +79,30 @@ export const createShortcut = async (url: string): Promise<ShortcutData> => {
     await handleError(response, 'Ошибка при создании ссылки');
   }
 
-  const data: ApiResponse<ShortcutData> = await response.json();
-  return data.data[0];
+  const data: ApiResponse<RawShortcutData> = await response.json();
+  const raw = data.data[0];
+
+  return {
+    shortUrl: raw.shortUrl,
+    originalUrl: raw.originalUrl,
+    createdAt: raw.createdAt,
+    isSecure: raw.isSecure,
+    shortcut: raw.shortcut,
+    shortcutId: raw.shortcut_id, // единственное место маппинга
+    securityScore: raw.securityScore,
+  };
 };
 
 // POST /public/check-url/ — проверить URL
-export const checkUrlSafety = async (url: string): Promise<UrlSafetyData> => {
+export const checkUrlSafety = async (
+  url: string,
+  signal?: AbortSignal,
+): Promise<UrlSafetyData> => {
   const response = await fetch(`${API_BASE_URL}/public/check-url/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url }),
+    signal,
   });
 
   if (!response.ok) {
@@ -107,7 +129,7 @@ export const getQrCode = async (shortcutCode: string): Promise<QrCodeData> => {
 export const claimShortcut = async (
   shortcutCode: string,
   projectId: string,
-  accessToken: string
+  accessToken: string,
 ): Promise<void> => {
   const response = await fetch(
     `${API_BASE_URL}/shortcut/${shortcutCode}/claim`,
@@ -117,7 +139,7 @@ export const claimShortcut = async (
         Authorization: `Bearer ${accessToken}`,
         'Project-ID': projectId,
       },
-    }
+    },
   );
 
   if (!response.ok) {
