@@ -220,7 +220,11 @@ function LinkShortener({
 
         {validationError && !isResultMode && (
           <div className="shortener__error">
-            <img src={errorIcon} alt="Ошибка" className="shortener__error-icon" />
+            <img
+              src={errorIcon}
+              alt="Ошибка"
+              className="shortener__error-icon"
+            />
             {validationError}
           </div>
         )}

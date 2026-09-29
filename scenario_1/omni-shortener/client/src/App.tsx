@@ -6,7 +6,7 @@ import AuthPrompt from './components/AuthPrompt/AuthPrompt';
 import { getGuestShortcuts } from './utils/guestShortcuts';
 import { MarketingBlock } from './components/MarketingBlock/MarketingBlock';
 import { LinkData } from './utils/types';
-import './App.css';
+import './App.scss';
 
 function App(): JSX.Element {
   const [shortenedLink, setShortenedLink] = useState<LinkData | null>(null);
@@ -59,9 +59,9 @@ function App(): JSX.Element {
   return (
     <div className="app">
       <Header />
-      <main className="main">
-        <div className="container">
-          <div className="main-content">
+      <main className="app__main">
+        <div className="app__container">
+          <div className="app__content">
             <LinkShortener
               key={resetKey}
               onShortened={handleShortened}
@@ -80,7 +80,11 @@ function App(): JSX.Element {
 
             {showAuthPrompt && <AuthPrompt />}
           </div>
-          {showMarketing && <MarketingBlock />} {/* ← УСЛОВНЫЙ РЕНДЕР */}
+          {showMarketing && (
+            <div className="app__marketing">
+              <MarketingBlock />
+            </div>
+          )}
         </div>
       </main>
     </div>

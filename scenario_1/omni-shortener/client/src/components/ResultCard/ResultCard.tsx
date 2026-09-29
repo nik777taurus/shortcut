@@ -10,7 +10,7 @@ import copyIcon from '../../assets/content_copy.svg';
 import qrIcon from '../../assets/qr_code.svg';
 import autorenewIcon from '../../assets/autorenew.svg';
 import checkCircleIcon from '../../assets/check_circle.svg';
-import './ResultCard.css';
+import './ResultCard.scss';
 
 function ResultCard({
   link,
@@ -77,33 +77,33 @@ function ResultCard({
 
   return (
     <div className="result-card">
-      <div className="result-card-header">
-        <div className="result-card-success-icon">
+      <div className="result-card__header">
+        <div className="result-card__success-icon">
           <img src={checkCircleIcon} alt="Успешно" />
         </div>
-        <div className="result-card-text-group">
-          <h2 className="result-card-title">Ваша ссылка готова!</h2>
-          <p className="result-card-subtitle">
+        <div className="result-card__text-group">
+          <h2 className="result-card__title">Ваша ссылка готова!</h2>
+          <p className="result-card__subtitle">
             Короткая ссылка создана и скопирована в буфер обмена
           </p>
         </div>
       </div>
 
-      <div className="result-card-link-section">
-        <div className="result-card-link-row">
-          <span className="result-card-label">Исходная ссылка</span>
-          <div className="result-card-original-url">
+      <div className="result-card__link-section">
+        <div className="result-card__link-row">
+          <span className="result-card__label">Исходная ссылка</span>
+          <div className="result-card__original-url">
             {originalUrl || link.originalUrl}
           </div>
         </div>
 
-        <div className="result-card-link-row">
-          <span className="result-card-label">Короткая ссылка</span>
-          <div className="result-card-short-url-wrapper">
-            <span className="result-card-short-url">{link.shortUrl}</span>
-            <div className="result-card-icon-group">
+        <div className="result-card__link-row">
+          <span className="result-card__label">Короткая ссылка</span>
+          <div className="result-card__short-url-wrapper">
+            <span className="result-card__short-url">{link.shortUrl}</span>
+            <div className="result-card__icon-group">
               <button
-                className={`result-card-icon-btn ${copied ? 'copied' : ''}`}
+                className={`result-card__icon-btn ${copied ? 'result-card__icon-btn--copied' : ''}`}
                 onClick={handleCopy}
                 title="Копировать ссылку"
                 disabled={copied}
@@ -111,7 +111,7 @@ function ResultCard({
                 <img src={copyIcon} alt="Копировать" />
               </button>
               <button
-                className="result-card-icon-btn"
+                className="result-card__icon-btn"
                 onClick={handleQRCode}
                 title="QR-код"
                 disabled={qrLoading}
@@ -122,21 +122,21 @@ function ResultCard({
           </div>
 
           {/* Предупреждение о временном хранении */}
-          <p className="result-card-temporary-warning">
+          <p className="result-card__temporary-warning">
             Гостевая ссылка хранится временно — {ttl} часов. Зарегистрируйтесь,
             чтобы сохранить её навсегда.
           </p>
         </div>
       </div>
 
-      <div className="result-card-actions">
+      <div className="result-card__actions">
         <Button
           variant="outline"
           onClick={onNewLink}
-          className="result-card-new-link-btn"
+          className="result-card__new-link-btn"
         >
           Создать новую ссылку
-          <img src={autorenewIcon} alt="" className="result-card-btn-icon" />
+          <img src={autorenewIcon} alt="" className="result-card__btn-icon" />
         </Button>
       </div>
     </div>

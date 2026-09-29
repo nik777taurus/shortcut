@@ -1,10 +1,11 @@
-/* index.css */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-* {
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
 }
 
 :root {
@@ -12,9 +13,11 @@
   --primary: #3b6ea0;
   --primary-bg: #f8fafc;
   --primary-bg-hover: #e2ebf3;
+  --primary-50: #e6f3f8;
   --secondary: #00c496;
   --secondary-bg: #ebfffa;
   --secondary-hover: #008f6d;
+  --secondary-100: #aee5d1;
   --text: #12233f;
   --text-secondary: #52525b;
   --text-placeholder: #a1a1aa;
@@ -26,14 +29,13 @@
   --btn-outline-hover: #ebf5ff;
   --disabled: #3b6ea0;
   --bg: #ecf2f8;
+  --bg-secondary: #f8fafc;
   --white: #ffffff;
   --snow: #fafafa;
   --gray-100: #eeeef9;
-  --primary-50: #e6f3f8;
   --error: #ef4444;
   --warning: #f59e0b;
   --success: #00c497;
-  --secondary-100: #aee5d1;
   --icon-btn-hover: #f0fdf4;
 
   /* Шрифты */
@@ -53,9 +55,9 @@
 }
 
 body {
-  font-family: var(--font-family);
   background: var(--bg);
   color: var(--text);
+  font-family: var(--font-family);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -69,6 +71,6 @@ button {
 }
 
 a {
-  text-decoration: none;
   color: inherit;
+  text-decoration: none;
 }

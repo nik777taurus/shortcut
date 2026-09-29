@@ -6,7 +6,7 @@ import {
   getGuestShortcuts,
   removeGuestShortcut,
 } from '../../utils/guestShortcuts';
-import './MarketingBlock.css';
+import './MarketingBlock.scss';
 
 const ShortLinkIcon = () => <img src="/link.svg" alt="Link" />;
 
@@ -56,20 +56,22 @@ export function MarketingBlock() {
 
   return (
     <section className="marketing-block">
-      <div className="marketing-wrapper">
+      <div className="marketing-block__wrapper">
         {/* ЛЕВАЯ ЧАСТЬ */}
-        <div className="marketing-left">
-          <span className="marketing-title">Больше возможностей</span>
+        <div className="marketing-block__left">
+          <span className="marketing-block__title">Больше возможностей</span>
           <br />
-          <span className="marketing-title-blue">для вашего маркетинга</span>
-          <p className="marketing-subtitle">
+          <span className="marketing-block__title marketing-block__title--accent">
+            для вашего маркетинга
+          </span>
+          <p className="marketing-block__subtitle">
             Храните все короткие ссылки в личном кабинете, редактируйте целевой
             URL и отслеживайте переход.
           </p>
 
           <Link
             to="/register"
-            className="marketing-btn"
+            className="marketing-block__btn"
             aria-label="Зарегистрироваться"
             onClick={handleRegister}
           >
@@ -78,57 +80,61 @@ export function MarketingBlock() {
         </div>
 
         {/* ПРАВАЯ ЧАСТЬ */}
-        <div className="marketing-right">
-          <div className="benefit-card">
-            <div className="benefit-row">
-              <div className="benefit-icon">
+        <div className="marketing-block__right">
+          <div className="marketing-block__card">
+            <div className="marketing-block__row">
+              <div className="marketing-block__icon">
                 <ShortLinkIcon />
               </div>
-              <div className="benefit-content">
-                <h3 className="benefit-title">Короткие ссылки</h3>
-                <p className="benefit-description">
+              <div className="marketing-block__content">
+                <h3 className="marketing-block__card-title">Короткие ссылки</h3>
+                <p className="marketing-block__card-description">
                   Легко делитесь ссылками в мессенджерах, соцсетях и письмах.
                 </p>
               </div>
             </div>
           </div>
-          <div className="benefit-card">
-            <div className="benefit-row">
-              <div className="benefit-icon">
+          <div className="marketing-block__card">
+            <div className="marketing-block__row">
+              <div className="marketing-block__icon">
                 <ChartData />
               </div>
-              <div className="benefit-content">
-                <h3 className="benefit-title">Аналитика переходов</h3>
-                <p className="benefit-description">
+              <div className="marketing-block__content">
+                <h3 className="marketing-block__card-title">
+                  Аналитика переходов
+                </h3>
+                <p className="marketing-block__card-description">
                   Смотрите, сколько людей переходят по ссылкам, и откуда.
                 </p>
               </div>
             </div>
           </div>
-          <div className="benefit-card">
-            <div className="benefit-row">
-              <div className="benefit-icon">
+          <div className="marketing-block__card">
+            <div className="marketing-block__row">
+              <div className="marketing-block__icon">
                 <Person />
               </div>
-              <div className="benefit-content">
-                <h3 className="benefit-title">
+              <div className="marketing-block__content">
+                <h3 className="marketing-block__card-title">
                   Удобное управление с регистрацией
                 </h3>
-                <p className="benefit-description">
+                <p className="marketing-block__card-description">
                   Редактируйте ссылки, добавляйте UTM-метки и сохраняйте их в
                   личном кабинете.
                 </p>
               </div>
             </div>
           </div>
-          <div className="benefit-card">
-            <div className="benefit-row">
-              <div className="benefit-icon">
+          <div className="marketing-block__card">
+            <div className="marketing-block__row">
+              <div className="marketing-block__icon">
                 <VeriviedUser />
               </div>
-              <div className="benefit-content">
-                <h3 className="benefit-title">Безопасность и надежность</h3>
-                <p className="benefit-description">
+              <div className="marketing-block__content">
+                <h3 className="marketing-block__card-title">
+                  Безопасность и надежность
+                </h3>
+                <p className="marketing-block__card-description">
                   Проверяем ссылки на вирусы и фишинг.
                 </p>
               </div>
