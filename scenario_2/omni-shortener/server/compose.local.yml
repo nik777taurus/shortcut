@@ -13,6 +13,9 @@ services:
       timeout: 3s
       retries: 5
 
+    volumes:
+      - shortcut-redis-data:/data
+
     restart: unless-stopped
 
   shortcut-api:
@@ -80,3 +83,7 @@ services:
         condition: service_healthy
 
     restart: unless-stopped
+
+volumes:
+  shortcut-redis-data:
+    name: shortcut-redis-data
