@@ -29,11 +29,7 @@ function triggerDownload(href: string, filename: string): void {
   document.body.removeChild(a);
 }
 
-function ResultCard({
-  link,
-  originalUrl,
-  onNewLink,
-}: ResultCardProps) {
+function ResultCard({ link, originalUrl, onNewLink }: ResultCardProps) {
   const [copied, setCopied] = useState<boolean>(false);
   const [qrLoading, setQrLoading] = useState<boolean>(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState<boolean>(false);
@@ -150,7 +146,9 @@ function ResultCard({
     }
   };
 
-  const handleModalContentClick = (e: React.MouseEvent<HTMLDivElement>): void => {
+  const handleModalContentClick = (
+    e: React.MouseEvent<HTMLDivElement>,
+  ): void => {
     e.stopPropagation();
   };
 

@@ -8,7 +8,7 @@ import { MarketingBlock } from './components/MarketingBlock/MarketingBlock';
 import { LinkData } from './utils/types';
 import './App.scss';
 
-function App(): JSX.Element {
+function App() {
   const [shortenedLink, setShortenedLink] = useState<LinkData | null>(null);
   const [originalUrl, setOriginalUrl] = useState<string>('');
   const [showResult, setShowResult] = useState<boolean>(false);

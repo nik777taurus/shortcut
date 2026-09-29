@@ -1,10 +1,9 @@
-import { HeaderProps } from '@/utils/types.ts';
 import logoImage from '../../assets/logo.svg';
 import arrowIcon from '../../assets/arrow-right.svg';
 import moveLeftIcon from '../../assets/move-left.svg';
 import './Header.scss';
 
-function Header({}: HeaderProps): JSX.Element {
+function Header() {
   return (
     <header className="header">
       <div className="header__container">

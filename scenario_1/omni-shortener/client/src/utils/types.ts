@@ -7,7 +7,7 @@ export interface LinkData {
   createdAt: string;
   isSecure: boolean;
   shortcut: string;
-  shortcutId?: string; // ← добавлено
+  shortcutId: string;
   securityScore?: number;
 }
 
@@ -37,8 +37,6 @@ export interface ButtonProps {
   className?: string;
 }
 
-export interface HeaderProps {}
-
 export interface LinkShortenerProps {
   onShortened: (data: LinkData) => void;
   onShortenSuccess?: () => void; // ← НОВОЕ
@@ -51,8 +49,6 @@ export interface ResultCardProps {
   originalUrl: string;
   onNewLink: () => void;
 }
-
-export interface AuthPromptProps {}
 
 // Типы для состояния валидации
 export interface ValidationResult {
@@ -73,4 +69,15 @@ export interface LinkShortenerState {
   debouncedUrl: string;
   securityMessage: string;
   showSecurityNote: boolean;
+}
+
+// Гостевая ссылка — запись, которая хранится в localStorage
+// для неавторизованных пользователей
+export interface GuestShortcut {
+  shortUrl: string;
+  originalUrl: string;
+  shortcut: string;
+  shortcutId: string;
+  createdAt: string;
+  expiresAt: string;
 }

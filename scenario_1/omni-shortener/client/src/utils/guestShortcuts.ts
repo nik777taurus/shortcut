@@ -1,11 +1,7 @@
-export interface GuestShortcut {
-  shortUrl: string;
-  originalUrl: string;
-  shortcut: string;
-  shortcutId: string;
-  createdAt: string;
-  expiresAt: string; // ISO-дата, когда истекает TTL
-}
+import type { GuestShortcut } from './types';
+import { claimShortcut } from './api';
+
+export type { GuestShortcut };
 
 const STORAGE_KEY = 'omni_guest_shortcuts';
 const TTL_HOURS = 48;
@@ -77,3 +73,33 @@ export const clearGuestShortcuts = (): void => {
 
 // Получить TTL в часах
 export const getGuestTtlHours = (): number => TTL_HOURS;
+
+/**
+ * Сохраняет все гостевые ссылки на бэкенде после того, как пользователь
+ * авторизовался. Должна вызываться сразу после получения токена доступа.
+ */
+export async function claimAllGuestShortcuts(
+  accessToken: string,
+  projectId: string,
+): Promise<void> {
+  const guests = getGuestShortcuts();
+
+  if (guests.length === 0) return;
+
+  for (const guest of guests) {
+    try {
+      await claimShortcut(guest.shortcut, projectId, accessToken);
+      removeGuestShortcut(guest.shortcut);
+    } catch (err) {
+      const code = (err as Error & { code?: string }).code;
+
+      if (code === 'SHORTCUT_NOT_FOUND') {
+        // Ссылка истекла на сервере — убираем из localStorage
+        removeGuestShortcut(guest.shortcut);
+        console.warn(`TTL expired, removed locally: ${guest.shortcut}`);
+      } else {
+        console.error(`Failed to claim ${guest.shortcut}:`, err);
+      }
+    }
+  }
+}

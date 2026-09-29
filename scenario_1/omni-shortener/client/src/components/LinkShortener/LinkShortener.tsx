@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, type FormEvent, type ChangeEvent } from 'react';
 import Button from '@/components/Button/Button';
 import { checkUrlSafety, createShortcut } from '@/utils/api.ts';
 import { validateUrlFormat } from '@/utils/validators.ts';
@@ -12,10 +12,11 @@ function LinkShortener({
   onShortenSuccess,
   isResultMode = false,
   originalUrl = '',
-}: LinkShortenerProps): JSX.Element {
+}: LinkShortenerProps) {
   const [url, setUrl] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [validationError, setValidationError] = useState<string>('');
+  const [_validationType, setValidationType] = useState<string>('');
   const [isUrlValid, setIsUrlValid] = useState<boolean>(false);
   const [isChecking, setIsChecking] = useState<boolean>(false);
   const [debouncedUrl, setDebouncedUrl] = useState<string>('');
@@ -42,54 +43,14 @@ function LinkShortener({
     return () => clearTimeout(timer);
   }, [url, isResultMode]);
 
-  // Проверка безопасности через API
-  const checkSecurity = useCallback(
-    async (urlToCheck: string): Promise<void> => {
-      if (!urlToCheck) return;
-
-      setIsChecking(true);
-      setValidationError('');
-      setShowSecurityNote(true);
-
-      try {
-        const safetyResult = await checkUrlSafety(urlToCheck);
-
-        if (safetyResult.isBlocked) {
-          setValidationError(
-            safetyResult.reasons?.[0] ||
-              'Ссылка заблокирована из-за соображений безопасности.',
-          );
-          setIsUrlValid(false);
-          setShowSecurityNote(false);
-        } else {
-          setIsUrlValid(true);
-          setValidationError('');
-          setShowSecurityNote(true);
-          setSecurityMessage('Ваши данные безопасны и надежно защищены');
-        }
-      } catch (error) {
-        console.error('Security check error:', error);
-        const message =
-          error instanceof Error
-            ? error.message
-            : 'Ссылка заблокирована из-за соображений безопасности.';
-        setValidationError(message);
-        setIsUrlValid(false);
-        setShowSecurityNote(false);
-      } finally {
-        setIsChecking(false);
-      }
-    },
-    [],
-  );
-
-  // Автоматическая проверка после debounce
+  // Автоматическая проверка после debounce с AbortController для предотвращения race condition
   useEffect(() => {
     if (isResultMode) return;
 
     if (!debouncedUrl || !debouncedUrl.trim()) {
       setIsUrlValid(false);
       setValidationError('');
+      setValidationType('');
       setShowSecurityNote(true);
       setSecurityMessage('Мы автоматически проверим безопасность вашей ссылки');
       return;
@@ -98,18 +59,62 @@ function LinkShortener({
     const formatValidation = validateUrlFormat(debouncedUrl);
     if (!formatValidation.valid) {
       setValidationError(formatValidation.message);
+      setValidationType(formatValidation.type);
       setIsUrlValid(false);
       setShowSecurityNote(false);
       return;
     }
 
-    checkSecurity(formatValidation.url!);
-  }, [debouncedUrl, validateUrlFormat, checkSecurity, isResultMode]);
+    const controller = new AbortController();
+
+    setIsChecking(true);
+    setValidationError('');
+    setValidationType('');
+    setShowSecurityNote(true);
+
+    checkUrlSafety(formatValidation.url!, controller.signal)
+      .then((safetyResult) => {
+        if (safetyResult.isBlocked) {
+          setValidationError(
+            safetyResult.reasons?.[0] ||
+              'Ссылка заблокирована из-за соображений безопасности.',
+          );
+          setValidationType('blocked');
+          setIsUrlValid(false);
+          setShowSecurityNote(false);
+        } else {
+          setIsUrlValid(true);
+          setValidationError('');
+          setValidationType('');
+          setShowSecurityNote(true);
+          setSecurityMessage('Ваши данные безопасны и надежно защищены');
+        }
+      })
+      .catch((error: unknown) => {
+        // AbortError — штатная отмена запроса, не ошибка
+        if (error instanceof DOMException && error.name === 'AbortError')
+          return;
+
+        console.error('Security check error:', error);
+        const message =
+          error instanceof Error
+            ? error.message
+            : 'Ссылка заблокирована из-за соображений безопасности.';
+        setValidationError(message);
+        setValidationType('blocked');
+        setIsUrlValid(false);
+        setShowSecurityNote(false);
+      })
+      .finally(() => {
+        setIsChecking(false);
+      });
+
+    // Cleanup: при следующем запуске эффекта — отменяем текущий запрос
+    return () => controller.abort();
+  }, [debouncedUrl, isResultMode]);
 
   // Отправка формы
-  const handleSubmit = async (
-    e: React.FormEvent<HTMLFormElement>,
-  ): Promise<void> => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isResultMode) return;
 
@@ -124,17 +129,9 @@ function LinkShortener({
     setIsLoading(true);
 
     try {
+      // createShortcut теперь возвращает LinkData — маппинг внутри api.ts
       const shortcutData = await createShortcut(url.trim());
-
-      onShortened({
-        shortUrl: shortcutData.shortUrl,
-        originalUrl: shortcutData.originalUrl,
-        createdAt: shortcutData.createdAt,
-        isSecure: shortcutData.isSecure,
-        shortcut: shortcutData.shortcut,
-        shortcutId: shortcutData.shortcut_id,
-        securityScore: shortcutData.securityScore,
-      });
+      onShortened(shortcutData);
 
       setShowSecurityNote(true);
       onShortenSuccess?.();
@@ -148,7 +145,7 @@ function LinkShortener({
     }
   };
 
-  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
+  const handleUrlChange = (e: ChangeEvent<HTMLInputElement>): void => {
     if (isResultMode) return;
     const newUrl = e.target.value;
     setUrl(newUrl);

@@ -10,7 +10,7 @@ function Button({
   onClick,
   className = '',
   ...props
-}: ButtonProps): JSX.Element {
+}: ButtonProps) {
   const sizeClass = size ? `btn--${size}` : '';
   const variantClass = variant ? `btn--${variant}` : '';
 
