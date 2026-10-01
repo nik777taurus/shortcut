@@ -1,78 +1,40 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../auth/AuthContext';
-import { useLoginModal } from '../../auth/LoginModalContext';
-import { useToast } from '../Toast/Toast';
+import { useNavigate } from 'react-router-dom';
 import logoImage from '../../assets/logo.svg';
 import arrowIcon from '../../assets/arrow-right.svg';
 import moveLeftIcon from '../../assets/move-left.svg';
-import './Header.css';
+import './Header.scss';
 
-function Header(): JSX.Element {
-  const { isAuthenticated, logout } = useAuth();
-  const { openLogin } = useLoginModal();
-  const { showToast } = useToast();
+function Header() {
   const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    showToast('Вы вышли из аккаунта', 'info');
-    navigate('/');
-  };
 
   return (
     <header className="header">
-      <div className="header-container">
-        <nav className="header-nav-left">
-          {isAuthenticated ? (
-            <Link to="/dashboard" className="header-nav-link">
-              <img src={moveLeftIcon} alt="" className="header-nav-icon" />
-              Мои ссылки
-            </Link>
-          ) : (
-            <Link to="/" className="header-nav-link">
-              <img src={moveLeftIcon} alt="" className="header-nav-icon" />
-              На главную
-            </Link>
-          )}
+      <div className="header__container">
+        <nav className="header__nav header__nav--left">
+          <a href="/" className="header__link">
+            <img src={moveLeftIcon} alt="" className="header__icon" />
+            На главную
+          </a>
         </nav>
 
-        <Link to="/" className="header-logo">
-          <img
-            src={logoImage}
-            alt="OmniNotice"
-            className="header-logo-image"
-          />
-        </Link>
+        <a href="/" className="header__logo">
+          <img src={logoImage} alt="OmniNotice" className="header__logo-img" />
+        </a>
 
-        <div className="header-nav-right">
-          {isAuthenticated ? (
-            <button
-              className="header-nav-link outline"
-              onClick={handleLogout}
-            >
-              Выйти
-            </button>
-          ) : (
-            <>
-              <button
-                className="header-nav-link outline"
-                onClick={() => openLogin()}
-              >
-                Войти
-              </button>
-              <button
-                className="header-nav-link primary"
-                onClick={() => openLogin()}
-              >
-                Попробовать бесплатно
-                <img
-                  src={arrowIcon}
-                  alt=""
-                  className="header-arrow-icon"
-                />
-              </button>
-            </>
-          )}
+        <div className="header__nav header__nav--right">
+          <button
+            className="header__link header__link--outline"
+            onClick={() => navigate('/auth')}
+          >
+            Войти
+          </button>
+          <button
+            className="header__link header__link--primary"
+            onClick={() => navigate('/auth')}
+          >
+            Попробовать бесплатно
+            <img src={arrowIcon} alt="" className="header__arrow" />
+          </button>
         </div>
       </div>
     </header>

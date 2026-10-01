@@ -1,5 +1,5 @@
-import { ButtonProps } from '../../utils/types';
-import './Button.css';
+import { ButtonProps } from '../../types';
+import './Button.scss';
 
 function Button({
   children,
@@ -10,14 +10,14 @@ function Button({
   onClick,
   className = '',
   ...props
-}: ButtonProps): JSX.Element {
-  const sizeClass = `btn-${size}`;
-  const variantClass = `btn-${variant}`;
+}: ButtonProps) {
+  const sizeClass = size ? `btn--${size}` : '';
+  const variantClass = variant ? `btn--${variant}` : '';
 
   return (
     <button
       type={type}
-      className={`btn ${sizeClass} ${variantClass} ${className}`}
+      className={`btn ${sizeClass} ${variantClass} ${className}`.trim()}
       disabled={disabled}
       onClick={onClick}
       {...props}

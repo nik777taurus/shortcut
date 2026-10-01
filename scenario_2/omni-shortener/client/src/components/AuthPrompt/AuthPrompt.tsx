@@ -1,37 +1,36 @@
-// src/components/AuthPrompt/AuthPrompt.tsx
+import { useNavigate } from 'react-router-dom';
 import Button from '../Button/Button';
-import { useLoginModal } from '../../auth/LoginModalContext';
 import chartIcon from '../../assets/chart_data.svg';
-import './AuthPrompt.css';
+import './AuthPrompt.scss';
 
-function AuthPrompt(): JSX.Element {
-  const { openLogin } = useLoginModal();
+function AuthPrompt() {
+  const navigate = useNavigate();
+
+  const handleLogin = (): void => {
+    navigate('/auth');
+  };
+
+  const handleRegister = (): void => {
+    navigate('/auth');
+  };
 
   return (
     <div className="auth-prompt">
-      <div className="auth-prompt-icon">
+      <div className="auth-prompt__icon">
         <img src={chartIcon} alt="Управление ссылками" />
       </div>
-      <div className="auth-prompt-content">
-        <h3 className="auth-prompt-title">Хотите управлять ссылками?</h3>
-        <p className="auth-prompt-description">
-          Храните все короткие ссылки в личном кабинете, редактируйте
-          целевой URL и отслеживайте переходы.
+      <div className="auth-prompt__content">
+        <h3 className="auth-prompt__title">Хотите управлять ссылками?</h3>
+        <p className="auth-prompt__description">
+          Храните все короткие ссылки в личном кабинете, редактируйте целевой
+          URL и отслеживайте переходы.
         </p>
       </div>
-      <div className="auth-prompt-actions">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => openLogin('/dashboard')}
-        >
+      <div className="auth-prompt__actions">
+        <Button variant="outline" size="md" onClick={handleLogin}>
           Войти
         </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => openLogin('/dashboard')}
-        >
+        <Button variant="primary" size="md" onClick={handleRegister}>
           Зарегистрироваться
         </Button>
       </div>
