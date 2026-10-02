@@ -33,10 +33,13 @@ import {
   mockDailyData,
   mockHourlyData,
   mockStatCards,
-} from '../../mocks';
+} from '@/mocks';
+import { exportStatsCsv } from '@/utils/exportStatsCsv.ts';
 import './LinkDetailPage.scss';
 
 type CardState = 'data' | 'error' | 'waiting';
+
+const STATS_PERIOD = '07.09.2026 — 13.09.2026';
 
 export default function LinkDetailPage() {
   const { id: _id } = useParams();
@@ -359,7 +362,7 @@ export default function LinkDetailPage() {
                 <option value="90days">Последние 90 дней</option>
               </Select>
               <Text fontSize="14px" color="#52525b">
-                📅 07.09.2026 — 13.09.2026
+                📅 {STATS_PERIOD}
               </Text>
               <Box flex={1} />
               <Button
@@ -586,6 +589,10 @@ export default function LinkDetailPage() {
         <ProgressModal
           title="Экспортируем отчет"
           successMessage="Отчет сформирован\nФайл за выбранный период экспортирован."
+          onComplete={() => {
+            exportStatsCsv(STATS_PERIOD);
+            setIsExportModalOpen(false);
+          }}
           onClose={() => setIsExportModalOpen(false)}
         />
       )}
