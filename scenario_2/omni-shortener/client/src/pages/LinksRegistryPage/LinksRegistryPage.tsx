@@ -36,7 +36,6 @@ import {
   FormControl,
   FormLabel,
   FormHelperText,
-  Textarea,
   Checkbox,
   Tag,
 } from '@chakra-ui/react';
@@ -78,6 +77,57 @@ const statusColors: Record<
   заблокирована: { color: '#ef4444', bg: '#fef2f2', borderColor: '#fecaca' },
 };
 
+type SortDir = 'asc' | 'desc';
+
+type SortKey =
+  | 'name'
+  | 'shortUrl'
+  | 'targetUrl'
+  | 'campaign'
+  | 'status'
+  | 'clicks';
+
+const statusOrder: Record<LinkRow['status'], number> = {
+  активна: 0,
+  неактивна: 1,
+  заблокирована: 2,
+};
+
+const sortableColumns: { key: SortKey; label: string; isNumeric?: boolean }[] =
+  [
+    { key: 'name', label: 'Название' },
+    { key: 'shortUrl', label: 'Короткий URL' },
+    { key: 'targetUrl', label: 'Целевой URL' },
+    { key: 'campaign', label: 'Кампания' },
+    { key: 'status', label: 'Статус' },
+    { key: 'clicks', label: 'Переходы', isNumeric: true },
+  ];
+
+function SortIndicator({ dir }: { dir: SortDir | null }) {
+  return (
+    <svg
+      className={`links-registry__sort-icon${
+        dir ? ' links-registry__sort-icon--active' : ''
+      }`}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={dir ? 1.8 : 1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {dir === 'asc' && <path d="M3.5 10 8 5.5 12.5 10" />}
+      {dir === 'desc' && <path d="M3.5 6 8 10.5 12.5 6" />}
+      {!dir && (
+        <>
+          <path d="M4.5 6 8 2.5 11.5 6" />
+          <path d="M4.5 10 8 13.5 11.5 10" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 export default function LinksRegistryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -111,6 +161,10 @@ export default function LinksRegistryPage() {
   const [filterCampaign, setFilterCampaign] = useState('');
   const [filterTag, setFilterTag] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+
+  // Sorting state
+  const [sortKey, setSortKey] = useState<SortKey | null>(null);
+  const [sortDir, setSortDir] = useState<SortDir>('asc');
 
   const viewState = (searchParams.get('state') as ViewState) || 'data';
   const setViewState = (state: ViewState) => setSearchParams({ state });
@@ -156,12 +210,32 @@ export default function LinksRegistryPage() {
     setViewState('data');
   };
 
+  const handleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortKey(key);
+      setSortDir('asc');
+    }
+    setCurrentPage(1);
+  };
+
+  const sortedLinks = sortKey
+    ? [...filteredLinks].sort((a, b) => {
+        const dir = sortDir === 'asc' ? 1 : -1;
+        if (sortKey === 'clicks') return (a.clicks - b.clicks) * dir;
+        if (sortKey === 'status')
+          return (statusOrder[a.status] - statusOrder[b.status]) * dir;
+        return a[sortKey].localeCompare(b[sortKey], 'ru') * dir;
+      })
+    : filteredLinks;
+
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredLinks.length / ITEMS_PER_PAGE),
+    Math.ceil(sortedLinks.length / ITEMS_PER_PAGE),
   );
   const safePage = Math.min(currentPage, totalPages);
-  const pagedLinks = filteredLinks.slice(
+  const pagedLinks = sortedLinks.slice(
     (safePage - 1) * ITEMS_PER_PAGE,
     safePage * ITEMS_PER_PAGE,
   );
@@ -541,61 +615,40 @@ export default function LinksRegistryPage() {
                   <Table variant="simple" size="md">
                     <Thead>
                       <Tr>
-                        <Th
-                          fontSize="12px"
-                          color="#52525b"
-                          fontWeight={600}
-                          textTransform="none"
-                          borderColor="#e2e8f0"
-                        >
-                          Название
-                        </Th>
-                        <Th
-                          fontSize="12px"
-                          color="#52525b"
-                          fontWeight={600}
-                          textTransform="none"
-                          borderColor="#e2e8f0"
-                        >
-                          Короткий URL
-                        </Th>
-                        <Th
-                          fontSize="12px"
-                          color="#52525b"
-                          fontWeight={600}
-                          textTransform="none"
-                          borderColor="#e2e8f0"
-                        >
-                          Целевой URL
-                        </Th>
-                        <Th
-                          fontSize="12px"
-                          color="#52525b"
-                          fontWeight={600}
-                          textTransform="none"
-                          borderColor="#e2e8f0"
-                        >
-                          Кампания
-                        </Th>
-                        <Th
-                          fontSize="12px"
-                          color="#52525b"
-                          fontWeight={600}
-                          textTransform="none"
-                          borderColor="#e2e8f0"
-                        >
-                          Статус ↕
-                        </Th>
-                        <Th
-                          fontSize="12px"
-                          color="#52525b"
-                          fontWeight={600}
-                          textTransform="none"
-                          borderColor="#e2e8f0"
-                          isNumeric
-                        >
-                          Переходы ↕
-                        </Th>
+                        {sortableColumns.map((col) => {
+                          const isActive = sortKey === col.key;
+                          return (
+                            <Th
+                              key={col.key}
+                              fontSize="12px"
+                              color="#52525b"
+                              fontWeight={600}
+                              textTransform="none"
+                              borderColor="#e2e8f0"
+                              isNumeric={col.isNumeric}
+                              className="links-registry__sort-th"
+                              aria-sort={
+                                isActive
+                                  ? sortDir === 'asc'
+                                    ? 'ascending'
+                                    : 'descending'
+                                  : 'none'
+                              }
+                              onClick={() => handleSort(col.key)}
+                            >
+                              <Flex
+                                align="center"
+                                gap="4px"
+                                justify={
+                                  col.isNumeric ? 'flex-end' : 'flex-start'
+                                }
+                              >
+                                <Text>{col.label}</Text>
+                                <SortIndicator dir={isActive ? sortDir : null} />
+                              </Flex>
+                            </Th>
+                          );
+                        })}
                         <Th
                           fontSize="12px"
                           color="#52525b"
