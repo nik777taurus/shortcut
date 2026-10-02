@@ -1,32 +1,41 @@
-import { Routes, Route } from 'react-router-dom';
-import Landing from './pages/Landing/Landing';
-import Dashboard from './pages/Dashboard/Dashboard';
-import LinkDetails from './pages/LinkDetails/LinkDetails';
-import NotFound from './pages/NotFound/NotFound';
-import ProtectedRoute from './auth/ProtectedRoute';
-import './App.css';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import AuthPage from './pages/AuthPage/AuthPage';
+import DashboardLayout from './layouts/DashboardLayout/DashboardLayout';
+import OverviewPage from './pages/OverviewPage/OverviewPage';
+import LinksRegistryPage from './pages/LinksRegistryPage/LinksRegistryPage';
+import LinkDetailPage from './pages/LinkDetailPage/LinkDetailPage';
+import CampaignsPage from './pages/CampaignsPage/CampaignsPage';
+import LandingPage from './pages/LandingPage/LandingPage';
+import { useAuth } from './contexts/AuthContext';
+import './App.scss';
 
-function App(): JSX.Element {
+// Защищённый маршрут — редирект на /auth если не авторизован
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) {
+    return <Navigate to="/auth" replace />;
+  }
+  return <>{children}</>;
+}
+
+function App() {
   return (
     <Routes>
-      <Route path="/" element={<Landing />} />
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/auth" element={<AuthPage />} />
       <Route
         path="/dashboard"
         element={
           <ProtectedRoute>
-            <Dashboard />
+            <DashboardLayout />
           </ProtectedRoute>
         }
-      />
-      <Route
-        path="/link/:id"
-        element={
-          <ProtectedRoute>
-            <LinkDetails />
-          </ProtectedRoute>
-        }
-      />
-      <Route path="*" element={<NotFound />} />
+      >
+        <Route index element={<OverviewPage />} />
+        <Route path="links" element={<LinksRegistryPage />} />
+        <Route path="links/:id" element={<LinkDetailPage />} />
+        <Route path="campaigns" element={<CampaignsPage />} />
+      </Route>
     </Routes>
   );
 }
