@@ -1,0 +1,187 @@
+.short-links-stub {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+
+  &__container {
+    padding: var(--chakra-space-7) var(--chakra-space-8);
+  }
+
+  &__header {
+    margin-bottom: var(--chakra-space-6);
+  }
+
+  &__title {
+    font-size: var(--chakra-fontSizes-3xl) !important;
+    font-weight: var(--chakra-fontWeights-bold) !important;
+    color: var(--chakra-colors-gray-800) !important;
+    margin-bottom: var(--chakra-space-1) !important;
+    font-family: var(--font-family);
+  }
+
+  &__subtitle {
+    font-size: var(--chakra-fontSizes-sm) !important;
+    color: var(--chakra-colors-gray-500) !important;
+    font-weight: var(--chakra-fontWeights-normal) !important;
+  }
+
+  &__card {
+    background-color: var(--chakra-colors-white);
+    border-radius: var(--chakra-radii-2xl);
+    padding: var(--chakra-space-10) var(--chakra-space-8);
+    box-shadow: var(--chakra-shadows-md);
+    border: var(--chakra-space-px) solid var(--chakra-colors-gray-200);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--chakra-space-1) var(--chakra-space-3);
+    border-radius: var(--chakra-radii-full);
+    background-color: var(--chakra-colors-blue-50);
+    color: var(--chakra-colors-blue-600);
+    font-size: var(--chakra-fontSizes-xs);
+    font-weight: var(--chakra-fontWeights-semibold);
+    margin-bottom: var(--chakra-space-5);
+    border: var(--chakra-space-px) solid var(--chakra-colors-blue-200);
+    text-transform: uppercase;
+    letter-spacing: var(--chakra-space-px);
+  }
+
+  &__icon-wrapper {
+    width: var(--chakra-space-16);
+    height: var(--chakra-space-16);
+    border-radius: var(--chakra-radii-full);
+    background-color: var(--chakra-colors-blue-50);
+    border: var(--chakra-space-px) solid var(--chakra-colors-blue-100);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: var(--chakra-space-6);
+    box-shadow: var(--chakra-shadows-sm);
+    transition: transform var(--chakra-transition-duration-normal)
+      var(--chakra-transition-easing-ease-in-out);
+
+    &:hover {
+      transform: scale(1.08);
+    }
+  }
+
+  &__icon {
+    font-size: var(--chakra-fontSizes-3xl) !important;
+    line-height: var(--chakra-lineHeights-none) !important;
+  }
+
+  &__card-title {
+    font-size: var(--chakra-fontSizes-2xl) !important;
+    font-weight: var(--chakra-fontWeights-bold) !important;
+    color: var(--chakra-colors-gray-800) !important;
+    margin-bottom: var(--chakra-space-3) !important;
+    font-family: var(--font-family);
+  }
+
+  &__card-desc {
+    font-size: var(--chakra-fontSizes-md) !important;
+    color: var(--chakra-colors-gray-600) !important;
+    line-height: var(--chakra-lineHeights-tall) !important;
+    max-width: var(--chakra-sizes-xl);
+    margin-bottom: var(--chakra-space-8) !important;
+  }
+
+  &__features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--chakra-space-4);
+    width: 100%;
+    max-width: var(--chakra-sizes-container-md);
+    margin-bottom: var(--chakra-space-8);
+  }
+
+  &__feature-item {
+    background-color: var(--chakra-colors-gray-50);
+    border: var(--chakra-space-px) solid var(--chakra-colors-gray-200);
+    border-radius: var(--chakra-radii-xl);
+    padding: var(--chakra-space-4);
+    align-items: flex-start;
+    gap: var(--chakra-space-3);
+    text-align: left;
+    transition: all var(--chakra-transition-duration-normal)
+      var(--chakra-transition-easing-ease-in-out);
+
+    &:hover {
+      background-color: var(--chakra-colors-white);
+      border-color: var(--chakra-colors-blue-200);
+      box-shadow: var(--chakra-shadows-sm);
+    }
+  }
+
+  &__feature-icon {
+    font-size: var(--chakra-fontSizes-xl);
+    line-height: var(--chakra-lineHeights-none);
+    flex-shrink: 0;
+    margin-top: var(--chakra-space-1);
+  }
+
+  &__feature-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__feature-title {
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-bold) !important;
+    color: var(--chakra-colors-gray-800) !important;
+    margin-bottom: var(--chakra-space-1) !important;
+  }
+
+  &__feature-desc {
+    font-size: var(--chakra-fontSizes-xs) !important;
+    color: var(--chakra-colors-gray-500) !important;
+    line-height: var(--chakra-lineHeights-base) !important;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--chakra-space-4);
+  }
+
+  &__btn {
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-semibold) !important;
+    border-radius: var(--chakra-radii-lg) !important;
+    padding: var(--chakra-space-3) var(--chakra-space-6) !important;
+    cursor: pointer;
+    transition: all var(--chakra-transition-duration-normal)
+      var(--chakra-transition-easing-ease-in-out) !important;
+
+    &--primary {
+      background-color: var(--chakra-colors-blue-500) !important;
+      color: var(--chakra-colors-white) !important;
+      border: var(--chakra-space-px) solid var(--chakra-colors-blue-500) !important;
+
+      &:hover {
+        background-color: var(--chakra-colors-blue-600) !important;
+        border-color: var(--chakra-colors-blue-600) !important;
+        box-shadow: var(--chakra-shadows-md) !important;
+      }
+    }
+
+    &--secondary {
+      background-color: var(--chakra-colors-white) !important;
+      color: var(--chakra-colors-gray-700) !important;
+      border: var(--chakra-space-px) solid var(--chakra-colors-gray-200) !important;
+
+      &:hover {
+        background-color: var(--chakra-colors-gray-50) !important;
+        border-color: var(--chakra-colors-gray-300) !important;
+      }
+    }
+  }
+}

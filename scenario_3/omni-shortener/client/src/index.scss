@@ -1,0 +1,122 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  /* Цвета из макета */
+  --primary: #3b6ea0;
+  --primary-bg: #f8fafc;
+  --primary-bg-hover: #e2ebf3;
+  --primary-50: #e6f3f8;
+  --secondary: #00c496;
+  --secondary-bg: #ebfffa;
+  --secondary-hover: #008f6d;
+  --secondary-100: #aee5d1;
+  --text: #12233f;
+  --text-secondary: #52525b;
+  --text-placeholder: #a1a1aa;
+  --text-disabled: #8a8a99;
+  --text-link: #2d547b;
+  --btn-solid: #3b6ea0;
+  --btn-hover: #34608c;
+  --btn-outline: #a6c2de;
+  --btn-outline-hover: #ebf5ff;
+  --disabled: #3b6ea0;
+  --bg: #ecf2f8;
+  --bg-secondary: #f8fafc;
+  --white: #ffffff;
+  --snow: #fafafa;
+  --gray-100: #eeeef9;
+  --error: #ef4444;
+  --warning: #f59e0b;
+  --success: #00c497;
+  --icon-btn-hover: #f0fdf4;
+
+  /* Шрифты */
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-size-2xs: 10px;
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 22px;
+  --font-size-3xl: 28px;
+
+  /* Тени */
+  --shadow-card:
+    0px 2px 8px rgba(29, 79, 145, 0.05), 0px 12px 32px rgba(29, 79, 145, 0.07);
+
+  /* Дополнительные цвета */
+  --sky-500: #0ea5e9;
+  --emerald-500: #10b981;
+  --green-600: #16a34a;
+  --gray-900: #1c1b1f;
+  --blue-900: #1c4776;
+  --blue-800: #1d4e8a;
+  --slate-800: #1e293b;
+  --green-500: #22c55e;
+  --blue-700: #235993;
+  --blue-600: #2563eb;
+  --blue-600-alt: #2b6cb0;
+  --slate-600-alt: #2e5880;
+  --slate-700: #334155;
+  --blue-700-alt: #3b5a8a;
+  --blue-500-alt: #3b6e9e;
+  --slate-500: #64748b;
+  --zinc-500: #71717a;
+  --violet-500: #8b5cf6;
+  --slate-400: #94a3b8;
+  --green-200: #bbf7d0;
+  --blue-200: #bee3f8;
+  --slate-300: #cbd5e1;
+  --zinc-300: #d4d4d8;
+  --amber-600: #d97706;
+  --sky-100: #deeefa;
+  --blue-50: #e0eeff;
+  --slate-200: #e2e8f0;
+  --blue-50-alt: #e3effd;
+  --zinc-200: #e4e4e7;
+  --sky-50: #e6f0fa;
+  --slate-100: #e8eef5;
+  --slate-100-alt: #edf2f7;
+  --emerald-50: #edf7f4;
+  --slate-50: #eef2f6;
+  --gray-50: #f0f0f5;
+  --slate-50-alt: #f0f5fa;
+  --blue-50-alt2: #f0f7ff;
+  --alice-blue: #f0f8ff;
+  --slate-100-alt2: #f1f5f9;
+  --zinc-100: #f4f4f5;
+  --amber-200: #fde68a;
+  --red-200: #fecaca;
+  --red-50: #fef2f2;
+  --amber-50: #fffbeb;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-family);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button {
+  font-family: var(--font-family);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}

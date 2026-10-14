@@ -1,0 +1,511 @@
+.campaigns-page {
+  &__container {
+    padding: 28px 32px;
+  }
+
+  &__title {
+    font-size: var(--font-size-3xl) !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+    margin-bottom: 8px !important;
+    font-family: var(--font-family);
+  }
+
+  &__subtitle {
+    font-size: var(--font-size-xl) !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+    margin-bottom: 24px !important;
+    font-family: var(--font-family);
+  }
+
+  // ─── Toolbar (поиск + кнопка «Создать кампанию») ────────────────────────────
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  &__search-wrapper {
+    flex: 1;
+    max-width: 720px;
+  }
+
+  // ─── Грид карточек ──────────────────────────────────────────────────────────
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+
+  // ─── Карточка кампании ──────────────────────────────────────────────────────
+  &__card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: 0px 1px 4px rgba(29, 79, 145, 0.05);
+    border: 1px solid var(--slate-100);
+    cursor: pointer;
+    transition:
+      box-shadow 0.2s ease,
+      border-color 0.2s ease;
+    position: relative;
+
+    &:hover {
+      box-shadow: 0px 4px 16px rgba(29, 79, 145, 0.1);
+      border-color: var(--btn-outline);
+    }
+  }
+
+  &__card-name {
+    font-size: var(--font-size-md) !important;
+    font-weight: 600 !important;
+    color: var(--text) !important;
+    margin-bottom: 4px !important;
+    line-height: 1.3 !important;
+  }
+
+  &__card-date {
+    font-size: var(--font-size-xs) !important;
+    color: var(--text-secondary) !important;
+    margin-bottom: 16px !important;
+  }
+
+  &__card-stats {
+    display: flex;
+    gap: 24px;
+    padding-top: 12px;
+    border-top: 1px solid var(--gray-100);
+  }
+
+  &__card-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__card-stat-label {
+    font-size: var(--font-size-xs) !important;
+    color: var(--text-secondary) !important;
+    white-space: nowrap;
+  }
+
+  &__card-stat-value {
+    font-size: var(--font-size-md) !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+  }
+
+  // ─── Пагинация ─────────────────────────────────────────────────────────────
+  &__pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  // ─── Пустое состояние ──────────────────────────────────────────────────────
+  &__empty-card {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 52px 40px;
+    text-align: center;
+    box-shadow: 0px 1px 4px rgba(29, 79, 145, 0.05);
+    margin-bottom: 40px;
+  }
+
+  &__empty-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--slate-100);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+
+    svg {
+      width: 24px;
+      height: 24px;
+      color: var(--primary);
+    }
+  }
+
+  &__empty-title {
+    font-size: var(--font-size-lg) !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+    margin-bottom: 8px !important;
+  }
+
+  &__empty-desc {
+    font-size: var(--font-size-sm) !important;
+    color: var(--text-secondary) !important;
+    margin-bottom: 24px !important;
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.55 !important;
+  }
+
+  // ─── Ошибка загрузки ───────────────────────────────────────────────────────
+  &__error-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--red-50);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+
+    svg {
+      width: 24px;
+      height: 24px;
+      color: var(--error);
+    }
+  }
+
+  // ─── Блок "Больше возможностей" ────────────────────────────────────────────
+  &__features-section {
+    margin-top: 8px;
+  }
+
+  &__features-title {
+    font-size: var(--font-size-xl) !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+    margin-bottom: 4px !important;
+
+    span {
+      color: var(--primary);
+    }
+  }
+
+  &__features-subtitle {
+    font-size: var(--font-size-sm) !important;
+    color: var(--text-secondary) !important;
+    margin-bottom: 24px !important;
+    line-height: 1.5 !important;
+  }
+
+  &__features-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  &__feature-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    box-shadow: 0px 1px 4px rgba(29, 79, 145, 0.05);
+    border: 1px solid var(--slate-100);
+  }
+
+  &__feature-icon {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    background: var(--sky-50);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    svg {
+      width: 20px;
+      height: 20px;
+      color: var(--primary);
+    }
+  }
+
+  &__feature-name {
+    font-size: var(--font-size-sm) !important;
+    font-weight: 600 !important;
+    color: var(--text) !important;
+    margin-bottom: 4px !important;
+    line-height: 1.3 !important;
+  }
+
+  &__feature-desc {
+    font-size: var(--font-size-xs) !important;
+    color: var(--text-secondary) !important;
+    line-height: 1.45 !important;
+  }
+}
+
+// ─── Служебный переключатель состояний ─────────────────────────────────────
+.campaigns-debug-panel {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1000;
+
+  &__toggle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(29, 79, 145, 0.25);
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+
+    &:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 20px rgba(29, 79, 145, 0.35);
+    }
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  &__menu {
+    position: absolute;
+    bottom: 52px;
+    right: 0;
+    background: var(--white);
+    border-radius: 12px;
+    padding: 8px;
+    box-shadow: 0 8px 32px rgba(29, 79, 145, 0.15);
+    border: 1px solid var(--slate-100);
+    min-width: 220px;
+    animation: debug-menu-in 0.15s ease;
+  }
+
+  &__label {
+    font-size: var(--font-size-2xs) !important;
+    font-weight: 600 !important;
+    color: var(--text-placeholder) !important;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 6px 10px 4px;
+  }
+
+  &__option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    font-family: var(--font-family);
+    color: var(--text);
+    transition: background 0.15s ease;
+
+    &:hover {
+      background: var(--primary-bg);
+    }
+
+    &--active {
+      background: var(--sky-50);
+      font-weight: 500;
+    }
+  }
+
+  &__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+
+    &--has-data {
+      background: var(--green-600);
+    }
+
+    &--empty {
+      background: var(--primary);
+    }
+
+    &--error {
+      background: var(--error);
+    }
+  }
+}
+
+@keyframes debug-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Status Badges */
+.campaigns-status-badge {
+  padding: 4px 12px !important;
+  border-radius: 6px !important;
+  font-size: var(--font-size-xs) !important;
+  font-weight: 500 !important;
+  border: 1px solid transparent !important;
+  text-transform: none !important;
+
+  &--active {
+    color: var(--green-600) !important;
+    background: var(--icon-btn-hover) !important;
+    border-color: var(--green-200) !important;
+  }
+
+  &--completed {
+    color: var(--zinc-500) !important;
+    background: var(--zinc-100) !important;
+    border-color: var(--zinc-300) !important;
+  }
+
+  &--paused {
+    color: var(--amber-600) !important;
+    background: var(--amber-50) !important;
+    border-color: var(--amber-200) !important;
+  }
+}
+
+/* Tag Badges */
+.campaigns-tag-badge {
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  color: var(--primary) !important;
+  background: var(--sky-50) !important;
+  text-transform: none !important;
+
+  &--more {
+    color: var(--zinc-500) !important;
+    background: var(--zinc-100) !important;
+  }
+}
+
+/* Edit Modal */
+.campaigns-modal {
+  &__overlay {
+    background: rgba(18, 35, 63, 0.35) !important;
+    backdrop-filter: blur(4px) !important;
+  }
+
+  &__content {
+    border-radius: 16px !important;
+    font-family: var(--font-family);
+    box-shadow: 0 20px 60px rgba(18, 35, 63, 0.18) !important;
+  }
+
+  &__header {
+    font-size: var(--font-size-xl) !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+    padding: 20px 24px 16px !important;
+  }
+
+  &__header-desc {
+    font-size: var(--font-size-sm) !important;
+    font-weight: 400 !important;
+    color: var(--text-secondary) !important;
+    margin-top: 4px !important;
+  }
+
+  &__close-btn {
+    top: 16px !important;
+    right: 16px !important;
+    color: var(--text-secondary) !important;
+  }
+
+  &__body {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__tabs {
+    width: 100%;
+  }
+
+  &__tablist {
+    border-bottom: 1px solid var(--slate-200) !important;
+    margin-bottom: 16px !important;
+  }
+
+  &__tab {
+    font-size: var(--font-size-sm) !important;
+    font-weight: 500 !important;
+    color: var(--text-secondary) !important;
+    padding: 12px 16px !important;
+    margin-bottom: -1px !important;
+
+    &[aria-selected='true'] {
+      color: var(--primary) !important;
+      border-bottom-color: var(--primary) !important;
+      font-weight: 600 !important;
+    }
+  }
+
+  &__section-desc {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  &__status-cards {
+    display: flex;
+    gap: 12px;
+  }
+
+  &__status-card {
+    flex: 1;
+    padding: 12px 16px;
+    border: 1px solid var(--slate-200);
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s ease;
+    background: var(--white);
+
+    &-text {
+      font-size: var(--font-size-sm) !important;
+      font-weight: 500 !important;
+      color: var(--text) !important;
+    }
+
+    &--active {
+      background: var(--sky-50);
+      border-color: var(--primary);
+
+      .campaigns-modal__status-card-text {
+        color: var(--primary) !important;
+        font-weight: 600 !important;
+      }
+    }
+
+    &:hover:not(&--active) {
+      background: var(--bg-secondary);
+      border-color: var(--slate-300);
+    }
+  }
+
+  &__footer {
+    background: var(--bg-secondary);
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+    gap: 12px;
+  }
+}
