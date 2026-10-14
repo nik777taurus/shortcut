@@ -1,0 +1,91 @@
+.overview-page {
+  &__container {
+    padding: 28px 32px;
+  }
+
+  &__title {
+    font-size: 28px !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+    margin-bottom: 28px !important;
+    font-family: var(--font-family);
+  }
+
+  &__card {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 36px;
+    box-shadow: 0px 2px 8px rgba(29, 79, 145, 0.05);
+  }
+
+  &__progress-header {
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+
+  &__progress-title {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+    font-family: var(--font-family);
+  }
+
+  &__step {
+    align-items: flex-start;
+    padding-top: 16px;
+    padding-bottom: 16px;
+
+    &--divider {
+      border-top: 1px solid var(--gray-50);
+    }
+  }
+
+  &__step-circle {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    margin-right: 16px;
+    margin-top: 2px;
+    flex-shrink: 0;
+
+    &--active {
+      background: var(--primary) !important;
+      color: var(--white) !important;
+      border: none !important;
+    }
+
+    &--inactive {
+      background: transparent !important;
+      color: var(--text-placeholder) !important;
+      border: 1.5px solid var(--zinc-300) !important;
+    }
+  }
+
+  &__step-title {
+    font-size: 15px !important;
+    line-height: 1.4;
+
+    &--active {
+      font-weight: 700 !important;
+      color: var(--text) !important;
+    }
+
+    &--inactive {
+      font-weight: 400 !important;
+      color: var(--text-placeholder) !important;
+    }
+
+    &--has-desc {
+      margin-bottom: 4px;
+    }
+  }
+
+  &__step-desc {
+    font-size: 13px !important;
+    color: var(--text-placeholder) !important;
+    line-height: 1.5 !important;
+  }
+}

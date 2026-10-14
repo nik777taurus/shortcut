@@ -1,0 +1,107 @@
+services:
+  {{APP}}:
+    image: $IMAGE
+    container_name: $CONTAINER_NAME
+    pull_policy: always
+
+    env_file:
+      - .env
+      - .service.env
+
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      SHORTCUT_BASE_HOST: ${SHORTCUT_BASE_HOST}
+
+    volumes:
+      - ./.version:/.version:r
+
+    ### AUTH_LIB_PLACEHOLDER ###
+
+    restart: unless-stopped
+
+    ports:
+      - "8080:80"
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 150M
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "48m"
+        max-file: "3"
+        tag: "{{.Name}}"
+
+
+  fast-track:
+    image: $IMAGE
+    container_name: ${CONTAINER_NAME}-fast-track
+    pull_policy: always
+
+    env_file:
+      - .env
+      - .service.env
+
+    environment:
+      REDIS_URL: redis://redis:6379/0
+
+    entrypoint:
+      - uvicorn
+      - fast_track.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "80"
+      - --proxy-headers
+
+    restart: unless-stopped
+
+    ports:
+      - "8081:80"
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 150M
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "48m"
+        max-file: "3"
+        tag: "{{.Name}}"
+
+
+  redis:
+    image: redis:7-alpine
+    container_name: ${CONTAINER_NAME}-redis
+
+    restart: unless-stopped
+
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - ping
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "48m"
+        max-file: "3"
+        tag: "{{.Name}}"
