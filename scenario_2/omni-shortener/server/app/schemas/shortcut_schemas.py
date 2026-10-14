@@ -56,6 +56,17 @@ class ShortcutCreateBody(BaseModel):
         examples=["Ссылка для рекламной рассылки"],
     )
 
+    tags: list[str] = Field(
+        default_factory=list,
+        description="Метки ссылки",
+        examples=[["telegram", "соцсети"]],
+    )
+
+    campaign_id: UUID | None = Field(
+        default=None,
+        description="ID кампании, к которой привязана ссылка",
+    )
+
     @field_validator("target")
     @classmethod
     def validate_target(cls, value: str) -> str:
@@ -74,6 +85,16 @@ class ShortcutCreateBody(BaseModel):
         return trimmed
 
 
+class ShortcutStatusBody(BaseModel):
+    """Смена статуса короткой ссылки (активна/неактивна)."""
+
+    status: Literal["active", "inactive"] = Field(
+        ...,
+        description="Новый статус ссылки",
+        examples=["inactive"],
+    )
+
+
 # ---------------------------------------------------------
 # Редактирование постоянной короткой ссылки
 # ---------------------------------------------------------
@@ -90,6 +111,10 @@ class ShortcutUpdateBody(BaseModel):
     )
 
     description: str | None = None
+
+    tags: list[str] | None = None
+
+    campaign_id: UUID | None = None
 
     @field_validator("target")
     @classmethod
@@ -171,6 +196,134 @@ class ShortcutFullBody(BaseModel):
         ge=0,
         description="Количество переходов",
         examples=[15],
+    )
+
+    createdAt: datetime = Field(
+        ...,
+        description="Дата создания",
+    )
+
+    modifiedAt: datetime = Field(
+        ...,
+        description="Дата последнего изменения",
+    )
+
+    tags: list[str] = Field(
+        default_factory=list,
+        description="Метки ссылки",
+        examples=[["telegram", "соцсети"]],
+    )
+
+    campaignId: UUID | None = Field(
+        default=None,
+        description="ID кампании, к которой привязана ссылка",
+    )
+
+    campaign: str | None = Field(
+        default=None,
+        description="Название кампании, к которой привязана ссылка",
+    )
+
+
+# ---------------------------------------------------------
+# Кампании
+# ---------------------------------------------------------
+
+class RegistryCampaign(StrEnum):
+    CAMPAIGN = "campaign"
+    CAMPAIGNS = "campaigns"
+
+
+class CampaignStatus(StrEnum):
+    ACTIVE = "active"
+    PAUSED = "paused"
+    FINISHED = "finished"
+
+
+class CampaignCreateBody(BaseModel):
+    """Создание кампании."""
+
+    name: str = Field(
+        ...,
+        description="Название кампании",
+        examples=["Осенняя распродажа"],
+    )
+
+    description: str | None = Field(
+        default=None,
+        description="Описание кампании",
+    )
+
+    tags: list[str] = Field(
+        default_factory=list,
+        description="Метки кампании",
+    )
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        trimmed = (value or "").strip()
+
+        if not trimmed:
+            raise ValueError("Введите название кампании")
+
+        return trimmed
+
+
+class CampaignUpdateBody(BaseModel):
+    """Редактирование кампании."""
+
+    name: str | None = None
+
+    description: str | None = None
+
+    tags: list[str] | None = None
+
+    status: Literal["active", "paused", "finished"] | None = None
+
+
+class CampaignStatusBody(BaseModel):
+    """Смена статуса кампании."""
+
+    status: CampaignStatus = Field(
+        ...,
+        description="Новый статус кампании",
+    )
+
+
+class CampaignFullBody(BaseModel):
+    """Данные кампании для frontend."""
+
+    campaignId: UUID = Field(..., description="ID кампании")
+
+    name: str = Field(..., description="Название кампании")
+
+    description: str | None = Field(
+        default=None,
+        description="Описание кампании",
+    )
+
+    status: Literal["active", "paused", "finished"] = Field(
+        ...,
+        description="Статус кампании",
+        examples=["active"],
+    )
+
+    tags: list[str] = Field(
+        default_factory=list,
+        description="Метки кампании",
+    )
+
+    linksCount: int = Field(
+        default=0,
+        ge=0,
+        description="Количество ссылок в кампании",
+    )
+
+    totalClicks: int = Field(
+        default=0,
+        ge=0,
+        description="Суммарное количество переходов по ссылкам кампании",
     )
 
     createdAt: datetime = Field(

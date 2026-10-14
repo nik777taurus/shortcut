@@ -2,6 +2,7 @@ from app.schemas.base.response_schemas import SuccessfulResponse
 
 from app.schemas.shortcut_schemas import (
     ShortcutFullBody,
+    CampaignFullBody,
     PublicLinkData,
     UrlSafetyResult,
     QrCodeResult,
@@ -10,6 +11,10 @@ from app.schemas.shortcut_schemas import (
 
 class ResponseShortcut(SuccessfulResponse):
     data: list[ShortcutFullBody]
+
+
+class ResponseCampaign(SuccessfulResponse):
+    data: list[CampaignFullBody]
 
 
 class ResponsePublicShortcut(SuccessfulResponse):

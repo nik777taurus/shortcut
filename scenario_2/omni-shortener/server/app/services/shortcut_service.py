@@ -9,6 +9,7 @@ from app.libs.base62 import hex_to_base62
 
 from app.schemas.shortcut_schemas import (
     RegistryShortcut,
+    RegistryCampaign,
     ShortcutCompression,
     ShortcutFullBody,
     PublicLinkData,
@@ -24,7 +25,10 @@ from app.services.base.utils import (
 from app.services.redis_service import redis_service
 from app.services.security_service import security_service
 
-from app.exceptions.main_exceptions import NotFoundException
+from app.exceptions.main_exceptions import (
+    DeletedException,
+    NotFoundException,
+)
 from app.exceptions.shortcut_exceptions import UrlBlockedException
 
 
@@ -42,6 +46,13 @@ class ShortcutService:
         self.items_service = ItemsService(
             single_name=RegistryShortcut.SHORTCUT,
             plural_name=RegistryShortcut.SHORTCUTS,
+            base_registry_url=self.base_registry_url,
+        )
+
+        # Сервис нужен, чтобы подтянуть название кампании ссылки.
+        self.campaigns_service = ItemsService(
+            single_name=RegistryCampaign.CAMPAIGN,
+            plural_name=RegistryCampaign.CAMPAIGNS,
             base_registry_url=self.base_registry_url,
         )
 
@@ -77,6 +88,7 @@ class ShortcutService:
     def _serialize_shortlink(
         self,
         raw: dict,
+        campaign_name: str | None = None,
     ) -> ShortcutFullBody:
 
         data = raw.get("data", {})
@@ -104,12 +116,16 @@ class ShortcutService:
         )
 
         # Для MVP постоянная ссылка не имеет срока действия.
-        # Статус берём из Registry.
-        status = meta.get("status", "active")
+        # Статус для frontend: active / inactive.
+        # inactive == ссылка выключена пользователем (data.enabled=False)
+        # либо удалена в Registry (meta.status=inactive).
+        status = "active"
 
-        # Пока frontend ожидает только active / inactive.
-        if status not in ("active", "inactive"):
-            status = "active"
+        if (
+            data.get("enabled") is False
+            or meta.get("status") == "inactive"
+        ):
+            status = "inactive"
 
         return ShortcutFullBody(
             shortcutId=raw["id"],
@@ -123,7 +139,39 @@ class ShortcutService:
             clicksCount=0,
             createdAt=created_date,
             modifiedAt=modified_date,
+            tags=data.get("tags") or [],
+            campaignId=data.get("campaign_id"),
+            campaign=campaign_name,
         )
+
+    # ---------------------------------------------------------
+    # Название кампании ссылки
+    # ---------------------------------------------------------
+
+    async def _resolve_campaign_name(
+        self,
+        request: Request,
+        project_id: UUID,
+        campaign_id,
+    ) -> str | None:
+
+        if not campaign_id:
+            return None
+
+        try:
+            result = await self.campaigns_service.get(
+                request=request,
+                object_id=UUID(str(campaign_id)),
+                project_id=project_id,
+                check_account=False,
+                check_user=False,
+                active_records=True,
+            )
+
+        except Exception:
+            return None
+
+        return (result.get("data") or {}).get("name")
 
     # ---------------------------------------------------------
     # Список
@@ -140,6 +188,8 @@ class ShortcutService:
         created_after: datetime | None = None,
         created_before: datetime | None = None,
         status_filter: str | None = None,
+        campaign_id: UUID | None = None,
+        tag: str | None = None,
         sort_by: str | None = None,
         sort_order: str = "desc",
     ) -> dict:
@@ -172,9 +222,22 @@ class ShortcutService:
             else None
         )
 
+        normalized_tag = (
+            tag.strip().lower()
+            if tag
+            else None
+        )
+
         for item in result.get("results", []):
+            campaign_name = await self._resolve_campaign_name(
+                request,
+                project_id,
+                (item.get("data") or {}).get("campaign_id"),
+            )
+
             shortcut = self._serialize_shortlink(
-                item
+                item,
+                campaign_name=campaign_name,
             )
 
             # Поиск по названию
@@ -187,6 +250,18 @@ class ShortcutService:
             # Фильтр по статусу
             if normalized_status:
                 if shortcut.status != normalized_status:
+                    continue
+
+            # Фильтр по кампании
+            if campaign_id:
+                if str(shortcut.campaignId) != str(campaign_id):
+                    continue
+
+            # Фильтр по метке
+            if normalized_tag:
+                if normalized_tag not in [
+                    t.lower() for t in shortcut.tags
+                ]:
                     continue
 
             # Количество переходов
@@ -265,8 +340,15 @@ class ShortcutService:
         ):
             raise NotFoundException
 
+        campaign_name = await self._resolve_campaign_name(
+            request,
+            project_id,
+            (result.get("data") or {}).get("campaign_id"),
+        )
+
         shortcut = self._serialize_shortlink(
-            result
+            result,
+            campaign_name=campaign_name,
         )
 
         shortcut.clicksCount = (
@@ -288,6 +370,8 @@ class ShortcutService:
         title: str,
         target: str,
         description: str | None = None,
+        tags: list[str] | None = None,
+        campaign_id: UUID | None = None,
         shortcut_id: UUID | None = None,
         compression: ShortcutCompression = (
             ShortcutCompression.FULL
@@ -326,6 +410,14 @@ class ShortcutService:
 
         if description is not None:
             object_data["description"] = description
+
+        if tags:
+            object_data["tags"] = tags
+
+        if campaign_id is not None:
+            object_data["campaign_id"] = str(campaign_id)
+
+        object_data["enabled"] = True
 
         meta = {
             "status": "active",
@@ -378,6 +470,8 @@ class ShortcutService:
         title: str | None = None,
         target: str | None = None,
         description: str | None | object = UNSET,
+        tags: list[str] | None | object = UNSET,
+        campaign_id: UUID | None | object = UNSET,
         account_id: UUID = None,
         user_id: UUID = None,
         check_account: bool = True,
@@ -402,6 +496,16 @@ class ShortcutService:
         if description is not UNSET:
             updated_data["description"] = description
 
+        if tags is not UNSET:
+            updated_data["tags"] = tags
+
+        if campaign_id is not UNSET:
+            updated_data["campaign_id"] = (
+                str(campaign_id)
+                if campaign_id is not None
+                else None
+            )
+
         result = await self.items_service.patch(
             request=request,
             object_id=shortcut_id,
@@ -418,6 +522,74 @@ class ShortcutService:
         if target is not None:
             await redis_service.save_permanent_cache(
                 shortcut_code=current_item.shortcut,
+                target=target,
+            )
+
+        return result
+
+    # ---------------------------------------------------------
+    # Смена статуса ссылки (активна/неактивна)
+    # ---------------------------------------------------------
+
+    async def set_status(
+        self,
+        request: Request,
+        project_id: UUID,
+        shortcut_id: UUID,
+        status: str,
+        account_id: UUID = None,
+        user_id: UUID = None,
+        check_account: bool = True,
+    ) -> dict:
+
+        # Берём объект без учёта active_records,
+        # чтобы уметь включать уже выключенную ссылку.
+        current = await self.items_service.get(
+            request=request,
+            object_id=shortcut_id,
+            project_id=project_id,
+            account_id=account_id,
+            check_account=check_account,
+            check_user=False,
+            active_records=False,
+        )
+
+        if (
+            current.get("object_type")
+            != RegistryShortcut.SHORTCUT
+        ):
+            raise NotFoundException
+
+        data = current.get("data") or {}
+        shortcut_code = data.get("shortcut")
+        target = data.get("target")
+
+        if not shortcut_code:
+            raise NotFoundException
+
+        enabled = status == "active"
+
+        result = await self.items_service.patch(
+            request=request,
+            object_id=shortcut_id,
+            project_id=project_id,
+            account_id=account_id,
+            user_id=user_id,
+            check_account=check_account,
+            check_user=False,
+            data={"enabled": enabled},
+        )
+
+        # Выключенную ссылку убираем из Fast Track кэша,
+        # при включении — возвращаем.
+        if not enabled:
+            await redis_service.delete_shortcut(
+                shortcut_code
+            )
+
+        elif target:
+            await redis_service.save_permanent_cache(
+                shortcut_code=shortcut_code,
                 target=target,
             )
 
