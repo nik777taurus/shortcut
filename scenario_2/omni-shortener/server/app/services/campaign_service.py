@@ -56,7 +56,6 @@ class CampaignService:
     ) -> CampaignFullBody:
 
         data = raw.get("data", {})
-        meta = raw.get("meta", {})
 
         created_date = raw.get("created_date")
         modified_date = raw.get("modified_date")
@@ -67,16 +66,10 @@ class CampaignService:
         if not modified_date:
             modified_date = created_date
 
-        status = meta.get("status", "active")
-
-        if status not in ("active", "paused", "finished"):
-            status = "active"
-
         return CampaignFullBody(
             campaignId=raw["id"],
             name=data.get("name") or "",
             description=data.get("description"),
-            status=status,
             tags=data.get("tags") or [],
             linksCount=links_count,
             totalClicks=total_clicks,
@@ -133,7 +126,6 @@ class CampaignService:
         limit: int = None,
         offset: int = None,
         search: str | None = None,
-        status_filter: str | None = None,
         sort_by: str | None = None,
         sort_order: str = "desc",
     ) -> dict:
@@ -158,12 +150,6 @@ class CampaignService:
             else None
         )
 
-        normalized_status = (
-            status_filter.strip().lower()
-            if status_filter
-            else None
-        )
-
         for item in result.get("results", []):
             links_count, total_clicks = await self._get_counters(
                 request,
@@ -180,10 +166,6 @@ class CampaignService:
 
             if normalized_search:
                 if normalized_search not in campaign.name.lower():
-                    continue
-
-            if normalized_status:
-                if campaign.status != normalized_status:
                     continue
 
             campaigns.append(campaign)
@@ -291,7 +273,6 @@ class CampaignService:
                 "description": description,
                 "tags": tags or [],
             },
-            meta={"status": "active"},
             project_id=project_id,
             account_id=account_id,
             user_id=user_id,
@@ -350,59 +331,5 @@ class CampaignService:
             links_count=links_count,
             total_clicks=total_clicks,
         )
-
-    # ---------------------------------------------------------
-    # Смена статуса кампании
-    # ---------------------------------------------------------
-
-    async def set_status(
-        self,
-        request: Request,
-        project_id: UUID,
-        campaign_id: UUID,
-        status: str,
-        account_id: UUID = None,
-        user_id: UUID = None,
-        check_account: bool = True,
-    ) -> dict:
-
-        # Статус кампании храним в meta (как у ссылок).
-        return await self.items_service.set_status(
-            request=request,
-            object_id=campaign_id,
-            project_id=project_id,
-            account_id=account_id,
-            user_id=user_id,
-            check_account=check_account,
-            check_user=False,
-            status=status,
-            change_code=False,
-        )
-
-    # ---------------------------------------------------------
-    # Удаление кампании
-    # ---------------------------------------------------------
-
-    async def delete_item(
-        self,
-        request: Request,
-        project_id: UUID,
-        campaign_id: UUID,
-        account_id: UUID = None,
-        user_id: UUID = None,
-        check_account: bool = True,
-    ) -> dict:
-
-        return await self.items_service.delete(
-            request=request,
-            object_id=campaign_id,
-            project_id=project_id,
-            account_id=account_id,
-            user_id=user_id,
-            check_account=check_account,
-            check_user=False,
-            change_code=False,
-        )
-
 
 campaign_service = CampaignService()

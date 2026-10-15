@@ -180,10 +180,18 @@ class ShortcutFullBody(BaseModel):
         examples=["Ab3xQ9"],
     )
 
-    status: Literal["active", "inactive"] = Field(
+    status: Literal["active", "inactive", "blocked"] = Field(
         ...,
-        description="Статус ссылки. Через 30 дней становится inactive.",
+        description=(
+            "Статус ссылки: active — включена, inactive — выключена, "
+            "blocked — заблокирована модератором."
+        ),
         examples=["active"],
+    )
+
+    blockReason: str | None = Field(
+        default=None,
+        description="Причина блокировки (только при status=blocked)",
     )
 
     qrImageUrl: str | None = Field(
@@ -234,12 +242,6 @@ class RegistryCampaign(StrEnum):
     CAMPAIGNS = "campaigns"
 
 
-class CampaignStatus(StrEnum):
-    ACTIVE = "active"
-    PAUSED = "paused"
-    FINISHED = "finished"
-
-
 class CampaignCreateBody(BaseModel):
     """Создание кампании."""
 
@@ -279,17 +281,6 @@ class CampaignUpdateBody(BaseModel):
 
     tags: list[str] | None = None
 
-    status: Literal["active", "paused", "finished"] | None = None
-
-
-class CampaignStatusBody(BaseModel):
-    """Смена статуса кампании."""
-
-    status: CampaignStatus = Field(
-        ...,
-        description="Новый статус кампании",
-    )
-
 
 class CampaignFullBody(BaseModel):
     """Данные кампании для frontend."""
@@ -301,12 +292,6 @@ class CampaignFullBody(BaseModel):
     description: str | None = Field(
         default=None,
         description="Описание кампании",
-    )
-
-    status: Literal["active", "paused", "finished"] = Field(
-        ...,
-        description="Статус кампании",
-        examples=["active"],
     )
 
     tags: list[str] = Field(
@@ -436,3 +421,69 @@ class QrCodeResult(BaseModel):
     shortUrl: str
     qrImageUrl: str
     shortcut: str
+
+
+# ---------------------------------------------------------
+# Статистика
+# ---------------------------------------------------------
+
+class StatisticsPoint(BaseModel):
+    """Точка статистики за день."""
+
+    date: str = Field(..., description="Дата в формате YYYY-MM-DD")
+
+    value: int = Field(
+        ...,
+        ge=0,
+        description="Количество переходов за день",
+    )
+
+
+class StatisticsFullBody(BaseModel):
+    """Статистика переходов по ссылке или кампании."""
+
+    total: int = Field(
+        ...,
+        ge=0,
+        description="Всего переходов",
+    )
+
+    unique: int = Field(
+        ...,
+        ge=0,
+        description=(
+            "Уникальных переходов. В MVP совпадает с total — "
+            "отдельный учёт уникальных переходов не ведётся."
+        ),
+    )
+
+    byDay: list[StatisticsPoint] = Field(
+        default_factory=list,
+        description="Разбивка переходов по дням",
+    )
+
+    linksCount: int | None = Field(
+        default=None,
+        ge=0,
+        description="Количество ссылок (только для статистики кампании)",
+    )
+
+
+# ---------------------------------------------------------
+# Метки (теги)
+# ---------------------------------------------------------
+
+class TagFullBody(BaseModel):
+    """Метка (тег), используемая в ссылках и кампаниях."""
+
+    name: str = Field(
+        ...,
+        description="Значение метки",
+        examples=["telegram"],
+    )
+
+    count: int = Field(
+        default=0,
+        ge=0,
+        description="Сколько объектов используют метку",
+    )

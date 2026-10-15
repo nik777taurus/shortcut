@@ -28,9 +28,11 @@ async def redirect_shortcut(
         raise HTTPException(
             status_code=404,
             detail="Short link not found",
+            headers={"Cache-Control": "no-store"},
         )
 
     return RedirectResponse(
         url=target,
         status_code=status.HTTP_302_FOUND,
+        headers={"Cache-Control": "no-store"},
     )

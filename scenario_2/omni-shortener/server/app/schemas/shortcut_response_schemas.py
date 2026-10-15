@@ -6,6 +6,8 @@ from app.schemas.shortcut_schemas import (
     PublicLinkData,
     UrlSafetyResult,
     QrCodeResult,
+    StatisticsFullBody,
+    TagFullBody,
 )
 
 
@@ -15,6 +17,14 @@ class ResponseShortcut(SuccessfulResponse):
 
 class ResponseCampaign(SuccessfulResponse):
     data: list[CampaignFullBody]
+
+
+class ResponseStatistics(SuccessfulResponse):
+    data: list[StatisticsFullBody]
+
+
+class ResponseTag(SuccessfulResponse):
+    data: list[TagFullBody]
 
 
 class ResponsePublicShortcut(SuccessfulResponse):

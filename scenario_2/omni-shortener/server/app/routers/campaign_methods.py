@@ -1,6 +1,5 @@
 from uuid import UUID
 from typing import Annotated
-from datetime import datetime
 
 from fastapi import APIRouter, Request, Header, Depends, status
 
@@ -9,7 +8,6 @@ from app.libs.auth.token import token_info
 from app.libs.nestorlog import nlog
 
 from app.schemas.base.response_schemas import (
-    SuccessfulResponse,
     ResponseDetail,
     ResponseInfo,
 )
@@ -17,17 +15,13 @@ from app.schemas.base.pagination_schemas import PaginationParams
 from app.schemas.shortcut_schemas import (
     CampaignCreateBody,
     CampaignUpdateBody,
-    CampaignStatusBody,
 )
 from app.schemas.shortcut_response_schemas import ResponseCampaign
 
 from app.services.base.utils import HeaderAlias
 from app.services.campaign_service import UNSET, campaign_service
 
-from app.exceptions.main_exceptions import (
-    DeletedException,
-    NotFoundException,
-)
+from app.exceptions.main_exceptions import NotFoundException
 from app.exceptions.shortcut_exceptions import (
     ShortcutNotFound,
     ShortcutsNotFound,
@@ -62,7 +56,6 @@ async def get_campaign_list(
         Depends(),
     ],
     search: str | None = None,
-    status_filter: str | None = None,
     sort_by: str | None = None,
     sort_order: str = "desc",
 ):
@@ -77,7 +70,6 @@ async def get_campaign_list(
             limit=pagination.limit,
             offset=pagination.offset,
             search=search,
-            status_filter=status_filter,
             sort_by=sort_by,
             sort_order=sort_order,
         )
@@ -247,105 +239,5 @@ async def update_campaign(
             message="Кампания изменена",
         ),
         data=[result],
-        info=ResponseInfo(),
-    )
-
-
-# ---------------------------------------------------------
-# Смена статуса кампании
-# ---------------------------------------------------------
-
-@router.patch(
-    "/campaign/{campaign_id}/status",
-    response_model=SuccessfulResponse,
-    response_model_exclude_none=True,
-    summary="Сменить статус кампании",
-)
-@nlog
-@validate_permissions()
-async def set_campaign_status(
-    request: Request,
-    project_id: Annotated[
-        UUID,
-        Header(alias=HeaderAlias.PROJECT_ID),
-    ],
-    campaign_id: UUID,
-    data: CampaignStatusBody,
-) -> SuccessfulResponse:
-
-    token = token_info(request)
-
-    account_id = token.account_id
-    user_id = token.user_id
-
-    try:
-        await campaign_service.set_status(
-            request=request,
-            project_id=project_id,
-            campaign_id=campaign_id,
-            status=data.status,
-            account_id=account_id,
-            user_id=user_id,
-        )
-
-    except (NotFoundException, DeletedException):
-        raise ShortcutNotFound
-
-    return SuccessfulResponse(
-        detail=ResponseDetail(
-            code="OK",
-            message="Статус кампании изменён",
-        ),
-        info=ResponseInfo(),
-    )
-
-
-# ---------------------------------------------------------
-# Удаление кампании
-# ---------------------------------------------------------
-
-@router.delete(
-    "/campaign/{campaign_id}",
-    status_code=status.HTTP_200_OK,
-    response_model=SuccessfulResponse,
-    response_model_exclude_none=True,
-    summary="Удалить кампанию",
-)
-@nlog
-@validate_permissions()
-async def delete_campaign(
-    request: Request,
-    project_id: Annotated[
-        UUID,
-        Header(alias=HeaderAlias.PROJECT_ID),
-    ],
-    campaign_id: UUID,
-) -> SuccessfulResponse:
-
-    token = token_info(request)
-
-    account_id = token.account_id
-    user_id = token.user_id
-
-    try:
-        await campaign_service.delete_item(
-            request=request,
-            project_id=project_id,
-            campaign_id=campaign_id,
-            account_id=account_id,
-            user_id=user_id,
-        )
-
-    except NotFoundException:
-        raise ShortcutNotFound
-
-    except DeletedException:
-        pass
-
-    return SuccessfulResponse(
-        detail=ResponseDetail(
-            code="OK",
-            message="Кампания удалена",
-        ),
         info=ResponseInfo(),
     )

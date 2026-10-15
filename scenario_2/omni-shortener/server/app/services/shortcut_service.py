@@ -25,10 +25,7 @@ from app.services.base.utils import (
 from app.services.redis_service import redis_service
 from app.services.security_service import security_service
 
-from app.exceptions.main_exceptions import (
-    DeletedException,
-    NotFoundException,
-)
+from app.exceptions.main_exceptions import NotFoundException
 from app.exceptions.shortcut_exceptions import UrlBlockedException
 
 
@@ -116,12 +113,25 @@ class ShortcutService:
         )
 
         # Для MVP постоянная ссылка не имеет срока действия.
-        # Статус для frontend: active / inactive.
+        # Статус для frontend: active / inactive / blocked.
         # inactive == ссылка выключена пользователем (data.enabled=False)
         # либо удалена в Registry (meta.status=inactive).
+        # blocked == ссылку заблокировал модератор сервиса;
+        # причину блокировки отдаём в blockReason.
         status = "active"
+        block_reason = None
 
         if (
+            data.get("blocked") is True
+            or meta.get("status") == "blocked"
+        ):
+            status = "blocked"
+            block_reason = (
+                data.get("block_reason")
+                or meta.get("block_reason")
+            )
+
+        elif (
             data.get("enabled") is False
             or meta.get("status") == "inactive"
         ):
@@ -135,6 +145,7 @@ class ShortcutService:
             shortUrl=short_url,
             shortcut=shortcut_code,
             status=status,
+            blockReason=block_reason,
             qrImageUrl=qr_result["qrImageUrl"],
             clicksCount=0,
             createdAt=created_date,
@@ -592,46 +603,6 @@ class ShortcutService:
                 shortcut_code=shortcut_code,
                 target=target,
             )
-
-        return result
-
-    # ---------------------------------------------------------
-    # Удаление ссылки
-    # ---------------------------------------------------------
-
-    async def delete_item(
-        self,
-        request: Request,
-        project_id: UUID,
-        shortcut_id: UUID,
-        account_id: UUID = None,
-        user_id: UUID = None,
-        check_account: bool = True,
-    ) -> dict:
-
-        current_item = await self.get_item(
-            request=request,
-            project_id=project_id,
-            shortcut_id=shortcut_id,
-            account_id=account_id,
-            check_account=check_account,
-        )
-
-        result = await self.items_service.delete(
-            request=request,
-            object_id=shortcut_id,
-            project_id=project_id,
-            account_id=account_id,
-            user_id=user_id,
-            check_account=check_account,
-            check_user=False,
-            change_code=True,
-        )
-
-        # Удаляем Fast Track cache.
-        await redis_service.delete_shortcut(
-            current_item.shortcut
-        )
 
         return result
 

@@ -16,6 +16,8 @@ from app.libs.nestorlog import init_logger
 from app.routers.info import router as info_router
 from app.routers.shortcut_methods import router as shortcut_router
 from app.routers.campaign_methods import router as campaign_router
+from app.routers.statistics_methods import router as statistics_router
+from app.routers.tag_methods import router as tag_router
 from app.routers.public_shortcut import router as public_shortcut_router
 
 from app.schemas.base.response_schemas import ResponseDetail, ExceptionDetail
@@ -63,6 +65,8 @@ app.add_middleware(SessionContextMiddleware)
 app.include_router(info_router)
 app.include_router(shortcut_router)
 app.include_router(campaign_router)
+app.include_router(statistics_router)
+app.include_router(tag_router)
 app.include_router(public_shortcut_router)
 
 origins = settings.ALLOWED_HOSTS.split()
