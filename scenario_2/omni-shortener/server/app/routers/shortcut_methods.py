@@ -17,6 +17,7 @@ from app.schemas.base.pagination_schemas import PaginationParams
 from app.schemas.shortcut_schemas import (
     ShortcutCreateBody,
     ShortcutUpdateBody,
+    ShortcutStatusBody,
 )
 from app.schemas.shortcut_response_schemas import ResponseShortcut
 
@@ -64,6 +65,8 @@ async def get_shortcut_list(
     created_after: datetime | None = None,
     created_before: datetime | None = None,
     status_filter: str | None = None,
+    campaign_id: UUID | None = None,
+    tag: str | None = None,
     sort_by: str | None = None,
     sort_order: str = "desc",
 ):
@@ -81,6 +84,8 @@ async def get_shortcut_list(
             created_after=created_after,
             created_before=created_before,
             status_filter=status_filter,
+            campaign_id=campaign_id,
+            tag=tag,
             sort_by=sort_by,
             sort_order=sort_order,
         )
@@ -180,6 +185,8 @@ async def create_shortcut(
         title=data.title,
         target=data.target,
         description=data.description,
+        tags=data.tags,
+        campaign_id=data.campaign_id,
         account_id=account_id,
         user_id=user_id,
     )
@@ -233,6 +240,16 @@ async def update_shortcut(
                 if "description" in data.model_fields_set
                 else UNSET
             ),
+            tags=(
+                data.tags
+                if "tags" in data.model_fields_set
+                else UNSET
+            ),
+            campaign_id=(
+                data.campaign_id
+                if "campaign_id" in data.model_fields_set
+                else UNSET
+            ),
             account_id=account_id,
             user_id=user_id,
         )
@@ -250,25 +267,25 @@ async def update_shortcut(
 
 
 # ---------------------------------------------------------
-# Удаление короткой ссылки
+# Смена статуса короткой ссылки
 # ---------------------------------------------------------
 
-@router.delete(
-    "/shortcut/{shortcut_id}",
-    status_code=status.HTTP_200_OK,
+@router.patch(
+    "/shortcut/{shortcut_id}/status",
     response_model=SuccessfulResponse,
     response_model_exclude_none=True,
-    summary="Удалить короткую ссылку",
+    summary="Включить/выключить короткую ссылку",
 )
 @nlog
 @validate_permissions()
-async def delete_shortcut(
+async def set_shortcut_status(
     request: Request,
     project_id: Annotated[
         UUID,
         Header(alias=HeaderAlias.PROJECT_ID),
     ],
     shortcut_id: UUID,
+    data: ShortcutStatusBody,
 ) -> SuccessfulResponse:
 
     token = token_info(request)
@@ -277,10 +294,11 @@ async def delete_shortcut(
     user_id = token.user_id
 
     try:
-        await shortcut_service.delete_item(
+        await shortcut_service.set_status(
             request=request,
             project_id=project_id,
             shortcut_id=shortcut_id,
+            status=data.status,
             account_id=account_id,
             user_id=user_id,
         )
@@ -289,14 +307,12 @@ async def delete_shortcut(
         raise ShortcutNotFound
 
     except DeletedException:
-        pass
+        raise ShortcutNotFound
 
     return SuccessfulResponse(
         detail=ResponseDetail(
             code="OK",
-            message="Короткая ссылка удалена",
+            message="Статус короткой ссылки изменён",
         ),
         info=ResponseInfo(),
     )
-
-

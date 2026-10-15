@@ -1,5 +1,7 @@
 import json
 
+from datetime import datetime, timedelta, timezone
+
 from redis.asyncio import Redis
 
 from app.config import settings
@@ -8,6 +10,10 @@ from app.config import settings
 class RedisService:
 
     PUBLIC_SHORTCUT_TTL_SECONDS = 48 * 60 * 60
+
+    # Дневные счётчики переходов нужны для статистики по дням.
+    # TTL заметно больше максимального периода (90 дней).
+    CLICKS_DAY_TTL_SECONDS = 120 * 24 * 60 * 60
 
     def __init__(self):
         self.redis = Redis.from_url(
@@ -103,13 +109,39 @@ class RedisService:
     # Счётчик переходов
     # ---------------------------------------------------------
 
+    def _clicks_day_key(
+        self,
+        shortcut_code: str,
+        day: str,
+    ) -> str:
+        return f"clicks:{shortcut_code}:{day}"
+
     async def increment_clicks(
         self,
         shortcut_code: str,
+        day: str | None = None,
     ) -> int:
 
         clicks = await self.redis.incr(
             self._clicks_key(shortcut_code)
+        )
+
+        # Параллельно ведём дневной счётчик —
+        # из него собирается статистика по дням.
+        day = day or datetime.now(
+            timezone.utc
+        ).strftime("%Y-%m-%d")
+
+        day_key = self._clicks_day_key(
+            shortcut_code,
+            day,
+        )
+
+        await self.redis.incr(day_key)
+
+        await self.redis.expire(
+            day_key,
+            self.CLICKS_DAY_TTL_SECONDS,
         )
 
         return int(clicks)
@@ -127,6 +159,34 @@ class RedisService:
             return 0
 
         return int(clicks)
+
+    async def get_clicks_by_day(
+        self,
+        shortcut_code: str,
+        days: int = 30,
+    ) -> list[dict]:
+
+        today = datetime.now(timezone.utc).date()
+
+        points = []
+
+        for offset in range(days - 1, -1, -1):
+            day = today - timedelta(days=offset)
+            day_str = day.strftime("%Y-%m-%d")
+
+            value = await self.redis.get(
+                self._clicks_day_key(
+                    shortcut_code,
+                    day_str,
+                )
+            )
+
+            points.append({
+                "date": day_str,
+                "value": int(value) if value else 0,
+            })
+
+        return points
 
     async def delete_clicks(
         self,
