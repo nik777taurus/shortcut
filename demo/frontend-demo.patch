@@ -1,0 +1,564 @@
+diff --git a/scenario_2/omni-shortener/client/src/components/ShortenModal/ShortenModal.tsx b/scenario_2/omni-shortener/client/src/components/ShortenModal/ShortenModal.tsx
+index 9fdc67e..ab5b5ad 100644
+--- a/scenario_2/omni-shortener/client/src/components/ShortenModal/ShortenModal.tsx
++++ b/scenario_2/omni-shortener/client/src/components/ShortenModal/ShortenModal.tsx
+@@ -30,6 +30,7 @@ import {
+ import { ArrowForwardIcon, ChevronDownIcon, CheckIcon } from '@chakra-ui/icons';
+ import { notify } from '../../services/notification';
+ import { createShortcut } from '../../utils/api';
++import { createLink, ensureCampaignId, isApiConfigured } from '../../services/api';
+ import { mockLinks, mockCampaigns } from '../../mocks';
+ import type { LinkRow, ShortenModalProps } from '../../types';
+ 
+@@ -251,6 +252,31 @@ export function ShortenModal({
+     setIsSubmitting(true);
+ 
+     try {
++      const finalTags = [...tags];
++      if (
++        tagInput.trim() &&
++        finalTags.length < 5 &&
++        !finalTags.includes(tagInput.trim())
++      ) {
++        finalTags.push(tagInput.trim());
++      }
++
++      // Создание через авторизованный API (с тегами и кампанией)
++      if (isApiConfigured) {
++        const campaignId = await ensureCampaignId(campaign);
++        const created = await createLink({
++          title: name.trim() || trimmedUrl,
++          target: formattedUrl,
++          description: description.trim(),
++          tags: finalTags,
++          campaign_id: campaignId,
++        });
++        notify.success('Ссылка успешно сокращена');
++        onCreated?.({ ...created, campaign: campaign || 'Без кампании' });
++        handleClose();
++        return;
++      }
++
+       let shortcutCode = generateShortCode();
+ 
+       // Попытка вызвать бэкенд, если он доступен
+@@ -263,15 +289,6 @@ export function ShortenModal({
+         // Если бэкенд оффлайн, используем локально сгенерированный код
+       }
+ 
+-      const finalTags = [...tags];
+-      if (
+-        tagInput.trim() &&
+-        finalTags.length < 5 &&
+-        !finalTags.includes(tagInput.trim())
+-      ) {
+-        finalTags.push(tagInput.trim());
+-      }
+-
+       const newLink: LinkRow = {
+         id: String(Date.now()),
+         name: name.trim() || trimmedUrl,
+diff --git a/scenario_2/omni-shortener/client/src/pages/CampaignsPage/CampaignsPage.tsx b/scenario_2/omni-shortener/client/src/pages/CampaignsPage/CampaignsPage.tsx
+index 0030c95..b8eeae5 100644
+--- a/scenario_2/omni-shortener/client/src/pages/CampaignsPage/CampaignsPage.tsx
++++ b/scenario_2/omni-shortener/client/src/pages/CampaignsPage/CampaignsPage.tsx
+@@ -1,4 +1,4 @@
+-import { useState, useCallback } from 'react';
++import { useState, useCallback, useEffect } from 'react';
+ import {
+   Box,
+   Heading,
+@@ -40,6 +40,12 @@ import {
+ import DashboardHeader from '../../components/DashboardHeader/DashboardHeader';
+ import { notify } from '../../services/notification';
+ import { mockCampaigns } from '../../mocks';
++import {
++  fetchCampaigns,
++  updateCampaign,
++  setCampaignStatus,
++  isApiConfigured,
++} from '../../services/api';
+ import type { CampaignRow, CampaignStatus } from '../../types';
+ import './CampaignsPage.scss';
+ 
+@@ -255,6 +261,21 @@ export default function CampaignsPage() {
+   const [editTarget, setEditTarget] = useState<CampaignRow | null>(null);
+   const { isOpen, onOpen, onClose } = useDisclosure();
+ 
++  useEffect(() => {
++    if (!isApiConfigured) return;
++    let cancelled = false;
++    fetchCampaigns()
++      .then((data) => {
++        if (!cancelled) setCampaigns(data);
++      })
++      .catch((err) =>
++        notify.error(`Не удалось загрузить кампании: ${(err as Error).message}`),
++      );
++    return () => {
++      cancelled = true;
++    };
++  }, []);
++
+   const allTags = Array.from(new Set(campaigns.flatMap((c) => c.tags))).sort();
+ 
+   const filtered = campaigns.filter((c) => {
+@@ -301,9 +322,25 @@ export default function CampaignsPage() {
+   );
+ 
+   const handleSave = (updated: CampaignRow) => {
++    const previous = campaigns.find((c) => c.id === updated.id);
+     setCampaigns((prev) =>
+       prev.map((c) => (c.id === updated.id ? updated : c)),
+     );
++
++    if (isApiConfigured) {
++      updateCampaign(updated.id, {
++        name: updated.name,
++        description: updated.description,
++        tags: updated.tags,
++      }).catch((err) =>
++        notify.error(`Не удалось сохранить кампанию: ${(err as Error).message}`),
++      );
++      if (previous && previous.status !== updated.status) {
++        setCampaignStatus(updated.id, updated.status).catch((err) =>
++          notify.error(`Не удалось изменить статус: ${(err as Error).message}`),
++        );
++      }
++    }
+   };
+ 
+   // Pagination
+diff --git a/scenario_2/omni-shortener/client/src/pages/LinksRegistryPage/LinksRegistryPage.tsx b/scenario_2/omni-shortener/client/src/pages/LinksRegistryPage/LinksRegistryPage.tsx
+index e9db8fb..ef1edd3 100644
+--- a/scenario_2/omni-shortener/client/src/pages/LinksRegistryPage/LinksRegistryPage.tsx
++++ b/scenario_2/omni-shortener/client/src/pages/LinksRegistryPage/LinksRegistryPage.tsx
+@@ -55,7 +55,15 @@ import { notify } from '../../services/notification';
+ import qr from '@/assets/qr.svg';
+ import copy from '@/assets/copy.svg';
+ import { mockLinks, mockCampaigns } from '../../mocks';
+-import type { LinkRow } from '../../types';
++import {
++  fetchLinks,
++  fetchCampaigns,
++  createCampaign,
++  updateLink,
++  setLinkStatus,
++  isApiConfigured,
++} from '../../services/api';
++import type { LinkRow, CampaignRow } from '../../types';
+ import './LinksRegistryPage.scss';
+ 
+ /** Извлекает код shortcut из shortUrl вида "omni/abc123" */
+@@ -135,6 +143,36 @@ export default function LinksRegistryPage() {
+ 
+   // Links state
+   const [links, setLinks] = useState<LinkRow[]>(mockLinks);
++  const [campaigns, setCampaigns] = useState<CampaignRow[]>(mockCampaigns);
++
++  // Загрузка реальных данных из API (если задан демо-токен в .env.local).
++  // Перечитываем также при возврате на вкладку — чтобы счётчики переходов
++  // обновлялись после открытия короткой ссылки.
++  useEffect(() => {
++    if (!isApiConfigured) return;
++    let cancelled = false;
++    const loadRegistry = async () => {
++      try {
++        const [apiLinks, apiCampaigns] = await Promise.all([
++          fetchLinks(),
++          fetchCampaigns(),
++        ]);
++        if (!cancelled) {
++          setLinks(apiLinks);
++          setCampaigns(apiCampaigns);
++        }
++      } catch (err) {
++        notify.error(`Не удалось загрузить реестр: ${(err as Error).message}`);
++      }
++    };
++    loadRegistry();
++    window.addEventListener('focus', loadRegistry);
++    return () => {
++      cancelled = true;
++      window.removeEventListener('focus', loadRegistry);
++    };
++  }, []);
++
+   const [isShortenModalOpen, setIsShortenModalOpen] = useState(false);
+ 
+   // Copy state
+@@ -173,14 +211,14 @@ export default function LinksRegistryPage() {
+     'Без кампании',
+     ...Array.from(
+       new Set([
+-        ...mockCampaigns.map((c) => c.name),
++        ...campaigns.map((c) => c.name),
+         ...links.map((l) => l.campaign),
+       ]),
+     ).filter((name) => Boolean(name) && name !== 'Без кампании'),
+   ];
+   const allTags = Array.from(
+     new Set([
+-      ...mockCampaigns.flatMap((c) => c.tags),
++      ...campaigns.flatMap((c) => c.tags),
+       ...links.flatMap((l) => l.tags),
+     ]),
+   ).sort();
+@@ -309,6 +347,14 @@ export default function LinksRegistryPage() {
+       ),
+     );
+ 
++    if (isApiConfigured) {
++      updateLink(redirectLink.id, { target: finalUrl }).catch((err) =>
++        notify.error(
++          `Не удалось сохранить целевой URL: ${(err as Error).message}`,
++        ),
++      );
++    }
++
+     setIsRedirectLoading(false);
+     setIsRedirectPromptOpen(true);
+   }, [redirectLink, redirectNewUrl]);
+@@ -368,6 +414,28 @@ export default function LinksRegistryPage() {
+         l.id === campaignLink.id ? { ...l, campaign: targetCampaign } : l,
+       ),
+     );
++
++    const linkId = campaignLink.id;
++    if (isApiConfigured) {
++      (async () => {
++        try {
++          let campaignId = campaigns.find(
++            (c) => c.name === targetCampaign,
++          )?.id;
++          if (!campaignId) {
++            const created = await createCampaign({ name: targetCampaign });
++            campaignId = created.id;
++            setCampaigns((prev) => [...prev, created]);
++          }
++          await updateLink(linkId, { campaign_id: campaignId });
++        } catch (err) {
++          notify.error(
++            `Не удалось сохранить кампанию: ${(err as Error).message}`,
++          );
++        }
++      })();
++    }
++
+     notify.success(
+       `Ссылка "${campaignLink.name}" добавлена в кампанию "${targetCampaign}"`,
+     );
+@@ -383,6 +451,16 @@ export default function LinksRegistryPage() {
+       prev.map((l) => (l.id === updatedLink.id ? updatedLink : l)),
+     );
+     setEditLink(null);
++
++    if (isApiConfigured) {
++      updateLink(updatedLink.id, {
++        title: updatedLink.name,
++        description: updatedLink.description,
++        tags: updatedLink.tags,
++      }).catch((err) =>
++        notify.error(`Не удалось сохранить ссылку: ${(err as Error).message}`),
++      );
++    }
+   };
+ 
+   const handleToggleStatus = (link: LinkRow) => {
+@@ -397,6 +475,15 @@ export default function LinksRegistryPage() {
+       prev.map((l) => (l.id === link.id ? { ...l, status: newStatus } : l)),
+     );
+ 
++    if (isApiConfigured) {
++      setLinkStatus(
++        link.id,
++        newStatus === 'неактивна' ? 'inactive' : 'active',
++      ).catch((err) =>
++        notify.error(`Не удалось изменить статус: ${(err as Error).message}`),
++      );
++    }
++
+     if (newStatus === 'неактивна') {
+       notify.info(`Ссылка "${link.name}" деактивирована`);
+     } else {
+diff --git a/scenario_2/omni-shortener/client/src/services/api/index.ts b/scenario_2/omni-shortener/client/src/services/api/index.ts
+new file mode 100644
+index 0000000..3d53a4d
+--- /dev/null
++++ b/scenario_2/omni-shortener/client/src/services/api/index.ts
+@@ -0,0 +1,263 @@
++import type { LinkRow, CampaignRow } from '../../types';
++
++// Базовый URL бэкенда. Задаётся в .env.local (VITE_API_URL).
++const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
++
++// Фиксированный демо-JWT и Project-ID для локального показа.
++const DEMO_TOKEN = (import.meta.env.VITE_DEMO_TOKEN as string) || '';
++const DEMO_PROJECT_ID = (import.meta.env.VITE_PROJECT_ID as string) || '';
++
++export const isApiConfigured = Boolean(DEMO_TOKEN && DEMO_PROJECT_ID);
++
++interface ApiResponse<T> {
++  detail: { code: string; message: string };
++  data: T[];
++  info: Record<string, unknown>;
++}
++
++interface ApiShortcut {
++  shortcutId: string;
++  title: string;
++  target: string;
++  description?: string | null;
++  shortUrl: string;
++  shortcut: string;
++  status: 'active' | 'inactive' | 'blocked';
++  clicksCount: number;
++  tags?: string[];
++  campaignId?: string | null;
++  campaign?: string | null;
++}
++
++interface ApiCampaign {
++  campaignId: string;
++  name: string;
++  description?: string | null;
++  status: 'active' | 'paused' | 'finished';
++  tags?: string[];
++  linksCount: number;
++  totalClicks: number;
++  createdAt: string;
++}
++
++interface ApiError extends Error {
++  status?: number;
++}
++
++const linkStatusToRu = (status: ApiShortcut['status']): LinkRow['status'] =>
++  status === 'blocked'
++    ? 'заблокирована'
++    : status === 'inactive'
++      ? 'неактивна'
++      : 'активна';
++
++const campaignStatusToRu = (
++  status: ApiCampaign['status'],
++): CampaignRow['status'] =>
++  status === 'finished'
++    ? 'завершена'
++    : status === 'paused'
++      ? 'приостановлена'
++      : 'активна';
++
++const campaignStatusToApi = (
++  status: CampaignRow['status'],
++): ApiCampaign['status'] =>
++  status === 'завершена'
++    ? 'finished'
++    : status === 'приостановлена'
++      ? 'paused'
++      : 'active';
++
++export const toLinkRow = (item: ApiShortcut): LinkRow => ({
++  id: item.shortcutId,
++  name: item.title,
++  description: item.description || '',
++  shortUrl: item.shortUrl,
++  targetUrl: item.target,
++  campaign: item.campaign || 'Без кампании',
++  tags: item.tags || [],
++  status: linkStatusToRu(item.status),
++  clicks: item.clicksCount,
++});
++
++const toCampaignRow = (campaign: ApiCampaign): CampaignRow => ({
++  id: campaign.campaignId,
++  name: campaign.name,
++  description: campaign.description || '',
++  status: campaignStatusToRu(campaign.status),
++  linksCount: campaign.linksCount,
++  totalClicks: campaign.totalClicks,
++  createdAt: campaign.createdAt,
++  tags: campaign.tags || [],
++});
++
++const authHeaders = (): Record<string, string> => ({
++  'Content-Type': 'application/json',
++  Authorization: `Bearer ${DEMO_TOKEN}`,
++  'Project-ID': DEMO_PROJECT_ID,
++});
++
++async function request<T>(path: string, init?: RequestInit): Promise<T> {
++  const response = await fetch(`${API_BASE_URL}${path}`, {
++    ...init,
++    headers: { ...authHeaders(), ...(init?.headers || {}) },
++  });
++
++  if (!response.ok) {
++    let message = 'Ошибка запроса';
++    try {
++      const errorData = await response.json();
++      message = errorData?.detail?.message || message;
++    } catch {
++      // игнорируем ошибку парсинга
++    }
++    const error = new Error(message) as ApiError;
++    error.status = response.status;
++    throw error;
++  }
++
++  if (response.status === 204) {
++    return undefined as T;
++  }
++
++  return (await response.json()) as T;
++}
++
++// ---------- Ссылки ----------
++
++export const fetchLinks = async (): Promise<LinkRow[]> => {
++  const data = await request<ApiResponse<ApiShortcut>>('/shortcuts/');
++  return data.data.map(toLinkRow);
++};
++
++export const fetchLink = async (id: string): Promise<LinkRow> => {
++  const data = await request<ApiResponse<ApiShortcut>>(`/shortcut/${id}`);
++  return toLinkRow(data.data[0]);
++};
++
++export interface CreateLinkInput {
++  title: string;
++  target: string;
++  description?: string;
++  tags?: string[];
++  campaign_id?: string | null;
++}
++
++export const createLink = async (input: CreateLinkInput): Promise<LinkRow> => {
++  const data = await request<{
++    data: {
++      shortcutId: string;
++      shortUrl: string;
++      shortcut: string;
++      status: 'active';
++    }[];
++  }>('/shortcut/', {
++    method: 'POST',
++    body: JSON.stringify(input),
++  });
++
++  const raw = data.data[0];
++
++  return {
++    id: raw.shortcutId,
++    name: input.title,
++    description: input.description || '',
++    shortUrl: raw.shortUrl,
++    targetUrl: input.target,
++    campaign: 'Без кампании',
++    tags: input.tags || [],
++    status: 'активна',
++    clicks: 0,
++  };
++};
++
++export interface UpdateLinkInput {
++  title?: string;
++  target?: string;
++  description?: string;
++  tags?: string[];
++  campaign_id?: string | null;
++}
++
++export const updateLink = (
++  id: string,
++  input: UpdateLinkInput,
++): Promise<unknown> =>
++  request<unknown>(`/shortcut/${id}`, {
++    method: 'PATCH',
++    body: JSON.stringify(input),
++  });
++
++export const setLinkStatus = (
++  id: string,
++  status: 'active' | 'inactive',
++): Promise<unknown> =>
++  request<unknown>(`/shortcut/${id}/status`, {
++    method: 'PATCH',
++    body: JSON.stringify({ status }),
++  });
++
++export const deleteLink = (id: string): Promise<unknown> =>
++  request<unknown>(`/shortcut/${id}`, { method: 'DELETE' });
++
++// ---------- Кампании ----------
++
++export const fetchCampaigns = async (): Promise<CampaignRow[]> => {
++  const data = await request<ApiResponse<ApiCampaign>>('/campaigns/');
++  return data.data.map(toCampaignRow);
++};
++
++export interface CreateCampaignInput {
++  name: string;
++  description?: string;
++  tags?: string[];
++}
++
++export const createCampaign = async (
++  input: CreateCampaignInput,
++): Promise<CampaignRow> => {
++  const data = await request<ApiResponse<ApiCampaign>>('/campaign/', {
++    method: 'POST',
++    body: JSON.stringify(input),
++  });
++
++  return toCampaignRow(data.data[0]);
++};
++
++export interface UpdateCampaignInput {
++  name?: string;
++  description?: string;
++  tags?: string[];
++}
++
++export const updateCampaign = (
++  id: string,
++  input: UpdateCampaignInput,
++): Promise<unknown> =>
++  request<unknown>(`/campaign/${id}`, {
++    method: 'PATCH',
++    body: JSON.stringify(input),
++  });
++
++export const setCampaignStatus = (
++  id: string,
++  status: CampaignRow['status'],
++): Promise<unknown> =>
++  request<unknown>(`/campaign/${id}/status`, {
++    method: 'PATCH',
++    body: JSON.stringify({ status: campaignStatusToApi(status) }),
++  });
++
++export const deleteCampaign = (id: string): Promise<unknown> =>
++  request<unknown>(`/campaign/${id}`, { method: 'DELETE' });
++
++// Находит id кампании по имени, при отсутствии — создаёт её.
++export const ensureCampaignId = async (name: string): Promise<string | null> => {
++  if (!name || name === 'Без кампании') return null;
++  const existing = await fetchCampaigns();
++  const found = existing.find((campaign) => campaign.name === name);
++  if (found) return found.id;
++  const created = await createCampaign({ name });
++  return created.id;
++};
+diff --git a/scenario_2/omni-shortener/client/src/vite-env.d.ts b/scenario_2/omni-shortener/client/src/vite-env.d.ts
+index 642470b..9cad426 100644
+--- a/scenario_2/omni-shortener/client/src/vite-env.d.ts
++++ b/scenario_2/omni-shortener/client/src/vite-env.d.ts
+@@ -1,5 +1,7 @@
+ interface ImportMetaEnv {
+   readonly VITE_API_URL: string;
++  readonly VITE_DEMO_TOKEN: string;
++  readonly VITE_PROJECT_ID: string;
+ }
+ 
+ interface ImportMeta {
