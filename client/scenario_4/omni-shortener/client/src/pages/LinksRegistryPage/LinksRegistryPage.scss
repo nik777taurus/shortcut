@@ -1,0 +1,747 @@
+.links-registry {
+  &__action-icon {
+    width: var(--chakra-sizes-4);
+    height: var(--chakra-sizes-4);
+    display: block;
+  }
+
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--chakra-space-3);
+    margin-bottom: var(--chakra-space-5);
+    flex-wrap: wrap;
+  }
+
+  &__filters {
+    display: flex;
+    align-items: center;
+    gap: var(--chakra-space-3);
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+  }
+
+  &__filter-search {
+    flex: 1 1 var(--chakra-sizes-52);
+    min-width: var(--chakra-sizes-44);
+    max-width: var(--chakra-sizes-80);
+    width: 100%;
+  }
+
+  &__filter-search-icon-wrapper {
+    height: var(--chakra-sizes-10) !important;
+  }
+
+  &__filter-search-icon {
+    color: var(--chakra-colors-gray-400);
+  }
+
+  &__filter-input {
+    background: var(--chakra-colors-white) !important;
+    border: var(--chakra-space-px) solid var(--chakra-colors-gray-200) !important;
+    border-radius: var(--chakra-radii-md) !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    color: var(--chakra-colors-gray-800) !important;
+    height: var(--chakra-sizes-10) !important;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease !important;
+
+    &::placeholder {
+      color: var(--chakra-colors-gray-400) !important;
+    }
+
+    &:hover {
+      border-color: var(--chakra-colors-blue-200) !important;
+    }
+
+    &:focus,
+    &:focus-visible {
+      border-color: var(--chakra-colors-blue-500) !important;
+      box-shadow: 0 0 0 var(--chakra-space-px) var(--chakra-colors-blue-500) !important;
+    }
+  }
+
+  &__filter-select-wrapper {
+    position: relative;
+
+    &--campaign {
+      flex: 0 1 var(--chakra-sizes-44);
+      min-width: var(--chakra-sizes-36);
+    }
+
+    &--tag {
+      flex: 0 1 var(--chakra-sizes-36);
+      min-width: var(--chakra-sizes-32);
+    }
+
+    &--status {
+      flex: 0 1 var(--chakra-sizes-40);
+      min-width: var(--chakra-sizes-32);
+    }
+
+    .chakra-select__wrapper {
+      width: 100%;
+    }
+
+    .chakra-select__icon-wrapper {
+      color: var(--chakra-colors-gray-500);
+      right: var(--chakra-space-3);
+    }
+  }
+
+  &__filter-select {
+    width: 100%;
+    height: var(--chakra-sizes-10) !important;
+    background: var(--chakra-colors-white) !important;
+    border: var(--chakra-space-px) solid var(--chakra-colors-gray-200) !important;
+    border-radius: var(--chakra-radii-md) !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    color: var(--chakra-colors-gray-800) !important;
+    padding-left: var(--chakra-space-3) !important;
+    padding-right: var(--chakra-space-8) !important;
+    cursor: pointer;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease !important;
+
+    &:hover {
+      border-color: var(--chakra-colors-blue-200) !important;
+    }
+
+    &:focus,
+    &:focus-visible {
+      border-color: var(--chakra-colors-blue-500) !important;
+      box-shadow: 0 0 0 var(--chakra-space-px) var(--chakra-colors-blue-500) !important;
+    }
+  }
+
+  &__filter-reset {
+    background: transparent !important;
+    color: var(--chakra-colors-blue-600) !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-medium) !important;
+    height: var(--chakra-sizes-10) !important;
+    padding-left: var(--chakra-space-3) !important;
+    padding-right: var(--chakra-space-3) !important;
+    border-radius: var(--chakra-radii-md) !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease !important;
+
+    &:hover {
+      background: var(--chakra-colors-blue-50) !important;
+    }
+  }
+
+  &__create-btn {
+    background: var(--chakra-colors-blue-600) !important;
+    color: var(--chakra-colors-white) !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-semibold) !important;
+    border-radius: var(--chakra-radii-md) !important;
+    height: var(--chakra-sizes-10) !important;
+    padding-left: var(--chakra-space-5) !important;
+    padding-right: var(--chakra-space-5) !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-left: auto;
+    transition: background-color 0.2s ease !important;
+
+    &:hover {
+      background: var(--chakra-colors-blue-700) !important;
+    }
+
+    &:active {
+      background: var(--chakra-colors-blue-800) !important;
+    }
+
+    &-icon {
+      font-size: var(--chakra-fontSizes-lg) !important;
+      line-height: 1;
+    }
+  }
+
+  &__empty-reset {
+    background: transparent !important;
+    color: var(--chakra-colors-blue-600) !important;
+    border: var(--chakra-space-px) solid var(--chakra-colors-blue-200) !important;
+    border-radius: var(--chakra-radii-md) !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-medium) !important;
+    height: var(--chakra-sizes-10) !important;
+    padding-left: var(--chakra-space-5) !important;
+    padding-right: var(--chakra-space-5) !important;
+    transition: background-color 0.2s ease !important;
+
+    &:hover {
+      background: var(--chakra-colors-blue-50) !important;
+    }
+  }
+
+  &__sort-th {
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+
+    &:hover {
+      color: #3b6ea0 !important;
+    }
+
+    &:hover .links-registry__sort-icon {
+      color: #3b6ea0;
+    }
+  }
+
+  &__sort-icon {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    color: #a1a1aa;
+    transition: color 0.15s ease;
+
+    &--active {
+      color: #3b6ea0;
+    }
+  }
+
+  &__more-btn {
+    color: var(--chakra-colors-gray-400) !important;
+    background: transparent !important;
+    border-radius: var(--chakra-radii-md) !important;
+    width: var(--chakra-sizes-8) !important;
+    height: var(--chakra-sizes-8) !important;
+    min-width: var(--chakra-sizes-8) !important;
+    padding: 0 !important;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease !important;
+
+    &:hover,
+    &[data-active] {
+      color: var(--chakra-colors-blue-600) !important;
+      background: var(--chakra-colors-blue-50) !important;
+    }
+  }
+
+  &__more-dots {
+    font-size: var(--chakra-fontSizes-lg) !important;
+    line-height: 1 !important;
+  }
+
+  &__menu-list {
+    background: var(--chakra-colors-white) !important;
+    border: var(--chakra-space-px) solid var(--chakra-colors-gray-100) !important;
+    border-radius: var(--chakra-radii-xl) !important;
+    box-shadow: var(--chakra-shadows-lg) !important;
+    padding: var(--chakra-space-2) !important;
+    min-width: var(--chakra-sizes-64) !important;
+    z-index: var(--chakra-zIndices-popover) !important;
+  }
+
+  &__menu-header {
+    padding: var(--chakra-space-2) var(--chakra-space-3) var(--chakra-space-2)
+      var(--chakra-space-3) !important;
+  }
+
+  &__menu-title {
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-bold) !important;
+    color: var(--chakra-colors-gray-800) !important;
+    letter-spacing: -0.01em !important;
+    margin: 0 !important;
+  }
+
+  &__menu-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: var(--chakra-space-3) !important;
+    padding: var(--chakra-space-2) var(--chakra-space-3) !important;
+    border-radius: var(--chakra-radii-md) !important;
+    background: transparent !important;
+    color: var(--chakra-colors-gray-800) !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-medium) !important;
+    cursor: pointer !important;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease !important;
+    border: none !important;
+    outline: none !important;
+
+    &:hover,
+    &:focus,
+    &[data-hover],
+    &[data-focus] {
+      background: var(--chakra-colors-blue-50) !important;
+      color: var(--chakra-colors-blue-900) !important;
+
+      .links-registry__menu-svg {
+        stroke: var(--chakra-colors-blue-600) !important;
+      }
+    }
+  }
+
+  &__menu-item-icon {
+    width: var(--chakra-sizes-5) !important;
+    height: var(--chakra-sizes-5) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  &__menu-svg {
+    width: var(--chakra-sizes-4) !important;
+    height: var(--chakra-sizes-4) !important;
+    stroke: var(--chakra-colors-gray-600) !important;
+    transition: stroke 0.15s ease !important;
+  }
+
+  &__menu-item-text {
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-medium) !important;
+    color: inherit !important;
+    line-height: var(--chakra-lineHeights-normal) !important;
+    white-space: nowrap !important;
+  }
+}
+
+.links-registry-modal {
+  &__overlay {
+    background: var(--chakra-colors-blackAlpha-600) !important;
+    backdrop-filter: blur(2px) !important;
+  }
+
+  &__content {
+    background: var(--chakra-colors-white) !important;
+    border-radius: var(--chakra-radii-xl) !important;
+    box-shadow: var(--chakra-shadows-xl) !important;
+    overflow: hidden !important;
+    margin: var(--chakra-space-4) !important;
+  }
+
+  &__header {
+    font-size: var(--chakra-fontSizes-lg) !important;
+    font-weight: var(--chakra-fontWeights-bold) !important;
+    color: var(--chakra-colors-gray-800) !important;
+    padding: var(--chakra-space-5) var(--chakra-space-6) var(--chakra-space-3)
+      var(--chakra-space-6) !important;
+  }
+
+  &__close-btn {
+    top: var(--chakra-space-4) !important;
+    right: var(--chakra-space-4) !important;
+    color: var(--chakra-colors-gray-400) !important;
+
+    &:hover {
+      color: var(--chakra-colors-gray-600) !important;
+      background: var(--chakra-colors-gray-100) !important;
+    }
+  }
+
+  &__body {
+    padding: var(--chakra-space-3) var(--chakra-space-6) var(--chakra-space-5)
+      var(--chakra-space-6) !important;
+  }
+
+  &__link-info {
+    background: var(--chakra-colors-blue-50) !important;
+    border: var(--chakra-space-px) solid var(--chakra-colors-blue-100) !important;
+    border-radius: var(--chakra-radii-md) !important;
+    padding: var(--chakra-space-3) var(--chakra-space-4) !important;
+    margin-bottom: var(--chakra-space-4) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: var(--chakra-space-1) !important;
+  }
+
+  &__link-label {
+    font-size: var(--chakra-fontSizes-xs) !important;
+    color: var(--chakra-colors-gray-500) !important;
+    font-weight: var(--chakra-fontWeights-medium) !important;
+  }
+
+  &__link-value {
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-semibold) !important;
+    color: var(--chakra-colors-blue-700) !important;
+    word-break: break-all !important;
+  }
+
+  &__form-stack {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: var(--chakra-space-4) !important;
+  }
+
+  &__form-control-extra {
+    margin-top: var(--chakra-space-4) !important;
+  }
+
+  &__form-label {
+    font-size: var(--chakra-fontSizes-xs) !important;
+    font-weight: var(--chakra-fontWeights-semibold) !important;
+    color: var(--chakra-colors-gray-600) !important;
+    margin-bottom: var(--chakra-space-1) !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+  }
+
+  &__input,
+  &__select,
+  &__textarea {
+    background: var(--chakra-colors-white) !important;
+    border: var(--chakra-space-px) solid var(--chakra-colors-gray-200) !important;
+    border-radius: var(--chakra-radii-md) !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    color: var(--chakra-colors-gray-800) !important;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease !important;
+
+    &:hover {
+      border-color: var(--chakra-colors-blue-200) !important;
+    }
+
+    &:focus,
+    &:focus-visible {
+      border-color: var(--chakra-colors-blue-500) !important;
+      box-shadow: 0 0 0 var(--chakra-space-px) var(--chakra-colors-blue-500) !important;
+    }
+  }
+
+  &__input,
+  &__select {
+    height: var(--chakra-sizes-10) !important;
+  }
+
+  &__textarea {
+    padding: var(--chakra-space-2) var(--chakra-space-3) !important;
+    resize: vertical !important;
+  }
+
+  &__helper-text {
+    font-size: var(--chakra-fontSizes-xs) !important;
+    color: var(--chakra-colors-gray-500) !important;
+    margin-top: var(--chakra-space-1) !important;
+  }
+
+  &__footer {
+    padding: var(--chakra-space-3) var(--chakra-space-6) var(--chakra-space-5)
+      var(--chakra-space-6) !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: var(--chakra-space-3) !important;
+    border-top: var(--chakra-space-px) solid var(--chakra-colors-gray-100) !important;
+  }
+
+  &__cancel-btn {
+    background: transparent !important;
+    color: var(--chakra-colors-gray-600) !important;
+    border: var(--chakra-space-px) solid var(--chakra-colors-gray-200) !important;
+    border-radius: var(--chakra-radii-md) !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-medium) !important;
+    height: var(--chakra-sizes-10) !important;
+    padding-left: var(--chakra-space-4) !important;
+    padding-right: var(--chakra-space-4) !important;
+    transition: background-color 0.15s ease !important;
+
+    &:hover {
+      background: var(--chakra-colors-gray-50) !important;
+      color: var(--chakra-colors-gray-800) !important;
+    }
+  }
+
+  &__save-btn {
+    background: var(--chakra-colors-blue-600) !important;
+    color: var(--chakra-colors-white) !important;
+    border-radius: var(--chakra-radii-md) !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-semibold) !important;
+    height: var(--chakra-sizes-10) !important;
+    padding-left: var(--chakra-space-5) !important;
+    padding-right: var(--chakra-space-5) !important;
+    transition: background-color 0.15s ease !important;
+
+    &:hover {
+      background: var(--chakra-colors-blue-700) !important;
+    }
+
+    &:active {
+      background: var(--chakra-colors-blue-800) !important;
+    }
+  }
+}
+
+.edit-modal {
+  &__info-block {
+    background: var(--chakra-colors-gray-50) !important;
+    border-radius: var(--chakra-radii-xl) !important;
+    padding: var(--chakra-space-5) !important;
+    margin-bottom: var(--chakra-space-6) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: var(--chakra-space-3) !important;
+  }
+
+  &__info-row {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: var(--chakra-space-1) !important;
+  }
+
+  &__info-label {
+    font-size: var(--chakra-fontSizes-sm) !important;
+    color: var(--chakra-colors-gray-500) !important;
+    font-weight: var(--chakra-fontWeights-normal) !important;
+    line-height: var(--chakra-lineHeights-normal) !important;
+  }
+
+  &__info-value {
+    font-size: var(--chakra-fontSizes-md) !important;
+    font-weight: var(--chakra-fontWeights-semibold) !important;
+    color: var(--chakra-colors-gray-800) !important;
+    line-height: var(--chakra-lineHeights-short) !important;
+    word-break: break-all !important;
+
+    &--short {
+      color: var(--chakra-colors-blue-700) !important;
+    }
+
+    &--target {
+      font-weight: var(--chakra-fontWeights-normal) !important;
+      font-size: var(--chakra-fontSizes-sm) !important;
+      color: var(--chakra-colors-gray-700) !important;
+    }
+  }
+
+  &__field {
+    margin-bottom: var(--chakra-space-5) !important;
+
+    &:last-of-type {
+      margin-bottom: var(--chakra-space-2) !important;
+    }
+  }
+
+  &__field-label {
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-bold) !important;
+    color: var(--chakra-colors-gray-800) !important;
+    margin-bottom: var(--chakra-space-2) !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+  }
+
+  &__input,
+  &__textarea {
+    background: var(--chakra-colors-gray-50) !important;
+    border: none !important;
+    border-radius: var(--chakra-radii-lg) !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    color: var(--chakra-colors-gray-800) !important;
+    transition: all 0.2s ease !important;
+
+    &::placeholder {
+      color: var(--chakra-colors-gray-400) !important;
+    }
+
+    &:hover {
+      background: var(--chakra-colors-gray-100) !important;
+    }
+
+    &:focus,
+    &:focus-visible {
+      background: var(--chakra-colors-white) !important;
+      border: var(--chakra-space-px) solid var(--chakra-colors-blue-400) !important;
+      box-shadow: 0 0 0 var(--chakra-space-px) var(--chakra-colors-blue-400) !important;
+    }
+  }
+
+  &__input {
+    height: var(--chakra-sizes-12) !important;
+    padding-left: var(--chakra-space-4) !important;
+    padding-right: var(--chakra-space-4) !important;
+  }
+
+  &__textarea {
+    padding: var(--chakra-space-3) var(--chakra-space-4) !important;
+    resize: vertical !important;
+    min-height: 56px !important;
+  }
+
+  &__helper {
+    font-size: var(--chakra-fontSizes-xs) !important;
+    color: var(--chakra-colors-gray-500) !important;
+    margin-top: var(--chakra-space-2) !important;
+    line-height: var(--chakra-lineHeights-normal) !important;
+  }
+
+  &__tags-container {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: var(--chakra-space-2) !important;
+    min-height: var(--chakra-sizes-10) !important;
+    padding: var(--chakra-space-2) !important;
+    background: var(--chakra-colors-white) !important;
+    border: var(--chakra-space-px) solid var(--chakra-colors-gray-200) !important;
+    border-radius: var(--chakra-radii-lg) !important;
+    transition: border-color 0.2s ease !important;
+
+    &:focus-within {
+      border-color: var(--chakra-colors-blue-400) !important;
+      box-shadow: 0 0 0 var(--chakra-space-px) var(--chakra-colors-blue-400) !important;
+    }
+  }
+
+  &__tag {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: var(--chakra-space-1) !important;
+    background: var(--chakra-colors-blue-50) !important;
+    color: var(--chakra-colors-blue-700) !important;
+    border-radius: var(--chakra-radii-md) !important;
+    padding: var(--chakra-space-1) var(--chakra-space-2) !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    font-weight: var(--chakra-fontWeights-medium) !important;
+    line-height: 1.4 !important;
+    height: auto !important;
+    min-height: var(--chakra-sizes-7) !important;
+  }
+
+  &__tag-text {
+    font-size: var(--chakra-fontSizes-sm) !important;
+    color: inherit !important;
+    line-height: 1 !important;
+  }
+
+  &__tag-remove {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: var(--chakra-sizes-4) !important;
+    height: var(--chakra-sizes-4) !important;
+    font-size: var(--chakra-fontSizes-md) !important;
+    color: var(--chakra-colors-blue-500) !important;
+    cursor: pointer !important;
+    border: none !important;
+    background: transparent !important;
+    border-radius: var(--chakra-radii-full) !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    transition: all 0.15s ease !important;
+
+    &:hover {
+      background: var(--chakra-colors-blue-100) !important;
+      color: var(--chakra-colors-blue-800) !important;
+    }
+  }
+
+  &__tag-input {
+    flex: 1 1 60px !important;
+    min-width: 60px !important;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    color: var(--chakra-colors-gray-800) !important;
+    height: var(--chakra-sizes-7) !important;
+    padding: 0 var(--chakra-space-1) !important;
+    box-shadow: none !important;
+
+    &::placeholder {
+      color: var(--chakra-colors-gray-400) !important;
+    }
+
+    &:focus,
+    &:focus-visible {
+      border: none !important;
+      box-shadow: none !important;
+      outline: none !important;
+    }
+  }
+
+  &__tags-wrapper {
+    position: relative !important;
+  }
+
+  &__tags-dropdown {
+    position: absolute !important;
+    top: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: var(--chakra-zIndices-dropdown) !important;
+    background: var(--chakra-colors-white) !important;
+    border: var(--chakra-space-px) solid var(--chakra-colors-gray-200) !important;
+    border-radius: var(--chakra-radii-lg) !important;
+    box-shadow: var(--chakra-shadows-lg) !important;
+    margin-top: var(--chakra-space-1) !important;
+    max-height: 180px !important;
+    overflow-y: auto !important;
+    padding: var(--chakra-space-1) !important;
+  }
+
+  &__tags-dropdown-item {
+    padding: var(--chakra-space-2) var(--chakra-space-3) !important;
+    font-size: var(--chakra-fontSizes-sm) !important;
+    color: var(--chakra-colors-gray-700) !important;
+    border-radius: var(--chakra-radii-md) !important;
+    cursor: pointer !important;
+    transition: background-color 0.12s ease !important;
+
+    &:hover {
+      background: var(--chakra-colors-blue-50) !important;
+      color: var(--chakra-colors-blue-700) !important;
+    }
+  }
+
+  &__footer {
+    padding: var(--chakra-space-4) var(--chakra-space-6) var(--chakra-space-6)
+      var(--chakra-space-6) !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: var(--chakra-space-3) !important;
+    border-top: none !important;
+  }
+
+  &__cancel-btn {
+    background: transparent !important;
+    color: var(--chakra-colors-gray-700) !important;
+    border: none !important;
+    border-radius: var(--chakra-radii-lg) !important;
+    font-size: var(--chakra-fontSizes-md) !important;
+    font-weight: var(--chakra-fontWeights-semibold) !important;
+    height: var(--chakra-sizes-12) !important;
+    padding-left: var(--chakra-space-8) !important;
+    padding-right: var(--chakra-space-8) !important;
+    transition: all 0.15s ease !important;
+
+    &:hover {
+      background: var(--chakra-colors-gray-50) !important;
+      color: var(--chakra-colors-gray-900) !important;
+    }
+  }
+
+  &__save-btn {
+    background: #2d4a6f !important;
+    color: var(--chakra-colors-white) !important;
+    border-radius: var(--chakra-radii-lg) !important;
+    font-size: var(--chakra-fontSizes-md) !important;
+    font-weight: var(--chakra-fontWeights-medium) !important;
+    height: var(--chakra-sizes-12) !important;
+    padding-left: var(--chakra-space-8) !important;
+    padding-right: var(--chakra-space-6) !important;
+    transition: background-color 0.15s ease !important;
+
+    &:hover {
+      background: #243d5c !important;
+    }
+
+    &:active {
+      background: #1c3049 !important;
+    }
+  }
+}

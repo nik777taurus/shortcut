@@ -1,0 +1,119 @@
+body.qr-modal-open {
+  overflow: hidden;
+}
+
+.qr-modal {
+  // ── Overlay ────────────────────────────────────────────────────────────────
+  &__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(18, 35, 63, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  // ── Card ───────────────────────────────────────────────────────────────────
+  &__card {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 8px 40px rgba(18, 35, 63, 0.18);
+    width: 320px;
+    padding: 24px 24px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: var(--font-family);
+  }
+
+  // ── Header ─────────────────────────────────────────────────────────────────
+  &__header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  &__title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #12233f;
+  }
+
+  &__close-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #71717a;
+    padding: 2px;
+    border-radius: 4px;
+    transition:
+      color 0.15s,
+      background 0.15s;
+
+    &:hover {
+      color: #12233f;
+      background: #f4f4f5;
+    }
+  }
+
+  // ── QR image area ──────────────────────────────────────────────────────────
+  &__image-wrap {
+    width: 196px;
+    height: 196px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  &__image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  &__error {
+    font-size: 13px;
+    color: #ef4444;
+    text-align: center;
+  }
+
+  // ── Download actions ───────────────────────────────────────────────────────
+  &__actions {
+    display: flex;
+    width: 100%;
+    padding-top: 16px;
+  }
+
+  &__download-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: var(--font-family);
+    color: #3b5a8a;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px 0;
+    transition: color 0.15s;
+
+    &:hover:not(:disabled) {
+      color: #12233f;
+    }
+
+    &:disabled {
+      color: #a1a1aa;
+      cursor: not-allowed;
+    }
+  }
+}

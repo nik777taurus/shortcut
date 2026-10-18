@@ -1,0 +1,298 @@
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-family: var(--font-family);
+
+  // ── Контейнер и заголовок страницы ────────────────────────────────────────
+  &__container {
+    width: 100%;
+    max-width: 1680px;
+    margin: 0 auto;
+    padding: 28px 32px 48px;
+    box-sizing: border-box;
+  }
+
+  &__title {
+    margin: 0 0 28px;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text, #12233f);
+  }
+
+  // ── Зелёный баннер успеха (mock16 / mock23) ───────────────────────────────
+  &__banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    max-width: 720px;
+    margin-bottom: 28px;
+    padding: 16px 22px;
+    background: #16a34a;
+    border-radius: 12px;
+    color: var(--white, #ffffff);
+
+    &-icon {
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    &-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    &-text {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+
+      &--single {
+        font-weight: 500;
+        font-size: 15px;
+      }
+    }
+  }
+
+  // ── Карточки секций ────────────────────────────────────────────────────────
+  &__card {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--white, #ffffff);
+    border-radius: 16px;
+    padding: 30px 36px 28px;
+    margin-bottom: 20px;
+
+    &--error {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 36px 44px;
+      text-align: center;
+    }
+  }
+
+  &__section-title {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text, #12233f);
+  }
+
+  &__section-desc {
+    margin: 0 0 30px;
+    max-width: 950px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #52525b;
+  }
+
+  // ── Сетка полей (3 колонки, как в макете) ─────────────────────────────────
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px 20px;
+  }
+
+  // ── Ряд «Сохранить изменения» между секциями ──────────────────────────────
+  &__save-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 36px;
+    margin-bottom: 36px;
+  }
+
+  &__discard-link {
+    background: none;
+    border: none;
+    padding: 4px 0;
+    font-family: var(--font-family);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text, #12233f);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  // ── Футер секции «Безопасность» ────────────────────────────────────────────
+  &__pwd-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 32px;
+    margin-top: 24px;
+  }
+
+  &__ghost-btn {
+    background: none;
+    border: none;
+    padding: 6px 10px;
+    font-family: var(--font-family);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text, #12233f);
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.15s;
+
+    &:hover {
+      background: #f4f4f5;
+    }
+  }
+
+  // ── Состояние ошибки загрузки (mock06) ────────────────────────────────────
+  &__error-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 26px;
+    background: #fef2f2;
+    border: 1px solid #e2ebf3;
+    border-radius: 12px;
+  }
+
+  &__error-title {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text, #12233f);
+  }
+
+  &__error-text {
+    margin: 0 0 26px;
+    font-size: 14px;
+    color: #52525b;
+  }
+}
+
+// ── Поле формы ────────────────────────────────────────────────────────────────
+.profile-field {
+  display: flex;
+  flex-direction: column;
+
+  &__label {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text, #12233f);
+  }
+
+  &__required {
+    color: #991919;
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  &__control {
+    position: relative;
+  }
+
+  &__input {
+    width: 100%;
+    height: 44px;
+    box-sizing: border-box;
+    padding: 0 16px;
+    background: var(--primary-bg, #f8fafc);
+    border: 1.5px solid transparent;
+    border-radius: 8px;
+    font-family: var(--font-family);
+    font-size: 14px;
+    color: var(--text, #12233f);
+    outline: none;
+    transition: border-color 0.15s;
+
+    &::placeholder {
+      color: var(--text-placeholder, #a1a1aa);
+    }
+
+    &:focus {
+      border-color: var(--primary, #3b6ea0);
+    }
+
+    &:disabled {
+      opacity: 0.7;
+      cursor: default;
+    }
+  }
+
+  &--error &__input {
+    border-color: var(--error, #ef4444);
+  }
+
+  &__eye {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: var(--text, #12233f);
+    cursor: pointer;
+    transform: translateY(-50%);
+
+    &:hover {
+      background: #eceff3;
+    }
+  }
+
+  &__caption {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #52525b;
+  }
+
+  &__error {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--error, #ef4444);
+  }
+}
+
+.profile-page .profile-field__input--password {
+  height: 48px;
+  padding-right: 44px;
+}
+
+// Адаптив: на узких экранах колонки складываются в одну
+@media (max-width: 1280px) {
+  .profile-page__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .profile-page__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-page__save-row {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .profile-page__card {
+    padding: 24px 20px;
+  }
+
+  .profile-page__container {
+    padding: 20px 16px 40px;
+  }
+}

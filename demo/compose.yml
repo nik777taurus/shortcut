@@ -1,0 +1,99 @@
+name: shortcut-demo
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  registry:
+    image: shortcut-demo-registry:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.registry
+    entrypoint:
+      - uvicorn
+      - app:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "80"
+    volumes:
+      - ./registry_app.py:/app/app.py:ro
+      - registry-data:/data
+    ports:
+      - "8080:80"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:80/').status==200 else 1)"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    image: shortcut-demo-api:latest
+    build:
+      context: ../client/scenario_2/omni-shortener/server
+    entrypoint:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "80"
+      - --proxy-headers
+    env_file:
+      - ./secrets/api.env
+    depends_on:
+      redis:
+        condition: service_healthy
+      registry:
+        condition: service_healthy
+
+  gateway:
+    image: shortcut-demo-registry:latest
+    command: ["python", "/gateway.py"]
+    volumes:
+      - ./gateway.py:/gateway.py:ro
+    depends_on:
+      - api
+      - fast-track
+    ports:
+      - "8000:80"
+
+  fast-track:
+    image: shortcut-demo-fast-track:latest
+    build:
+      context: ../client/scenario_2/omni-shortener/server
+    entrypoint:
+      - uvicorn
+      - fast_track.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "80"
+      - --proxy-headers
+    env_file:
+      - ./secrets/api.env
+    depends_on:
+      redis:
+        condition: service_healthy
+      registry:
+        condition: service_healthy
+    ports:
+      - "8001:80"
+
+volumes:
+  redis-data:
+  registry-data:

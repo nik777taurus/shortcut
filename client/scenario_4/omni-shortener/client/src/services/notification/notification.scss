@@ -1,0 +1,102 @@
+@import 'notyf/notyf.min.css';
+
+/* ==========================================================================
+   Кастомизация Notyf под дизайн-систему проекта
+   ========================================================================== */
+
+.notyf {
+  /* Z-index выше модалок и шапки */
+  z-index: 10000;
+  padding: 24px;
+  font-family: var(--font-family);
+
+  @media (max-width: 480px) {
+    padding: 16px;
+  }
+}
+
+.notyf__toast {
+  border-radius: 10px;
+  box-shadow:
+    0 10px 25px -5px rgba(18, 35, 63, 0.18),
+    0 8px 10px -6px rgba(18, 35, 63, 0.1);
+  font-size: var(--font-size-sm, 14px);
+  font-weight: 500;
+  max-width: 360px;
+  backdrop-filter: blur(8px);
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.25s ease;
+
+  @media (max-width: 480px) {
+    max-width: 100%;
+    border-radius: 8px;
+  }
+}
+
+.notyf__wrapper {
+  padding: 14px 18px;
+  gap: 12px;
+}
+
+.notyf__message {
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+  white-space: pre-line;
+}
+
+.notyf__icon {
+  margin-right: 0;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Иконки для кастомных типов Info и Warning */
+.notyf__icon-info,
+.notyf__icon-warning {
+  width: 20px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  font-style: normal;
+  color: #ffffff;
+}
+
+/* Кнопка закрытия */
+.notyf__dismiss {
+  width: 28px;
+  margin-right: -10px;
+}
+
+.notyf__dismiss-btn {
+  background: transparent;
+  opacity: 0.6;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+
+  &:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  &::before,
+  &::after {
+    background: #ffffff;
+    height: 11px;
+    width: 2px;
+    border-radius: 2px;
+  }
+}
