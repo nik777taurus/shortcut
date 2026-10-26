@@ -38,6 +38,7 @@ interface ProfileFieldProps {
   caption?: string;
   error?: string;
   disabled?: boolean;
+  fullWidth?: boolean;
   type?: 'text' | 'password';
   showPassword?: boolean;
   onTogglePassword?: () => void;
@@ -81,6 +82,7 @@ function ProfileField({
   caption,
   error,
   disabled,
+  fullWidth,
   type = 'text',
   showPassword,
   onTogglePassword,
@@ -88,7 +90,11 @@ function ProfileField({
 }: ProfileFieldProps) {
   const isPassword = type === 'password';
   return (
-    <div className={`profile-field ${error ? 'profile-field--error' : ''}`}>
+    <div
+      className={`profile-field ${fullWidth ? 'profile-field--full' : ''} ${
+        error ? 'profile-field--error' : ''
+      }`}
+    >
       <label className="profile-field__label" htmlFor={id}>
         {label}
         {required && <span className="profile-field__required">*</span>}
@@ -541,19 +547,18 @@ export default function ProfilePage() {
           <section className="profile-page__card">
             <h2 className="profile-page__section-title">Контакты</h2>
             <p className="profile-page__section-desc">
-              Используются для отчетов по кликам, уведомлений о всплесках
-              трафика и ошибках редиректа, а также для восстановления доступа
+              Используются для отчетов по кликам, уведомлений о всплесках трафика и ошибках редиректа
             </p>
             <div className="profile-page__grid">
               <ProfileField
                 id="profile-email"
-                label="Рабочий email"
+                label="Рабочий e-mail"
                 value={form.email}
                 error={errors.email}
                 caption={
                   errors.email
                     ? undefined
-                    : 'Основной адрес для отчетов и восстановления доступа'
+                    : 'Основной адрес для отчетов'
                 }
                 disabled={loadState === 'loading' || saving}
                 onChange={(v) => handleProfileChange('email', v)}
@@ -597,6 +602,15 @@ export default function ProfilePage() {
               Смена пароля учетной записи
             </p>
             <div className="profile-page__grid">
+              <ProfileField
+                id="profile-security-email"
+                label="E-mail"
+                value={form.email}
+                caption="Почта для авторизации указывается при регистрации и остается неизменной"
+                disabled
+                fullWidth
+                onChange={() => {}}
+              />
               <ProfileField
                 id="profile-password-current"
                 label="Текущий пароль"
